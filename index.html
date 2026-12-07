@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>알 키우기</title>
+<!-- 픽셀 폰트: 인터넷이 연결돼 있으면 불러오고, 없으면 기기 기본 글꼴로 보여요 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
+<style>
+/* 레이아웃: 화면을 가득 채우는 게임 화면. 위쪽은 캐릭터가 돌아다니는 잔디밭, 아래쪽은 경험치 바 */
+:root {
+  --bg: #1a1033;
+  --bg-2: #241547;
+  --panel: #2f1b5c;
+  --ink: #fff8e7;
+  --line: #0b0618;
+  --yellow: #ffd23f;
+  --pink: #ff5c8a;
+  --cyan: #3ddcff;
+  --green: #5be37d;
+  --orange: #ff9f1c;
+  --bar: var(--cyan);
+  --font-display: 'Press Start 2P', 'DotGothic16', monospace;
+  --font-body: 'DotGothic16', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  box-sizing: border-box;
+  height: 100%;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: max(12px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  background-color: var(--bg);
+  background-image: conic-gradient(var(--bg-2) 25%, transparent 0 50%, var(--bg-2) 0 75%, transparent 0);
+  background-size: 32px 32px;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+/* 레벨마다 경험치 바 색이 바뀌어요 */
+body[data-level="1"] { --bar: var(--cyan); }
+body[data-level="2"] { --bar: var(--green); }
+body[data-level="3"] { --bar: var(--orange); }
+body[data-level="4"] { --bar: var(--pink); }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* 무대(하늘과 잔디밭) */
+.stage {
+  --cs: clamp(34px, 6vmin, 54px);   /* 캐릭터 기본 크기 */
+  --gh: clamp(120px, 46%, 300px);   /* 잔디밭 높이 */
+  position: relative;
+  flex: 1;
+  min-height: 260px;
+  overflow: hidden;
+  border: 4px solid var(--line);
+  box-shadow: 4px 4px 0 var(--line);
+  background: linear-gradient(#4fb8ff 0 35%, #6cc8ff 35% 62%, #8dd8ff 62% 100%);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stage::after { content: ""; position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 2; }
+.stage.flash::after { animation: flash .45s step-end 1; }
+.sun { position: absolute; top: 16px; right: 20px; width: 28px; height: 28px; background: var(--yellow); box-shadow: 0 0 0 4px #ffe98a, 0 0 0 8px rgba(255, 233, 138, .45); }
+.cloud { position: absolute; width: 60px; height: 16px; background: #fff; }
+.cloud::before { content: ""; position: absolute; left: 12px; top: -12px; width: 32px; height: 12px; background: #fff; }
+.cloud.a { top: 40px; left: 8%; }
+.cloud.b { top: 78px; left: 58%; transform: scale(.75); }
+.ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--gh);
+  border-top: 4px solid var(--line);
+  background:
+    linear-gradient(#5ee07d 0 8px, #3fbf5f 8px 12px, transparent 12px),
+    repeating-linear-gradient(#34a653 0 28px, #2f9e4c 28px 56px);
+}
+.fl { position: absolute; width: 6px; height: 6px; background: var(--c); box-shadow: 6px 0 0 var(--c), -6px 0 0 var(--c), 0 6px 0 var(--c), 0 -6px 0 var(--c); }
+.fl::after { content: ""; position: absolute; inset: 0; background: var(--yellow); }
+.hint { position: absolute; left: 0; right: 0; bottom: 10px; z-index: 1; margin: 0; padding: 0 8px; text-align: center; font-size: 18px; color: var(--line); pointer-events: none; animation: hint 1s step-end infinite; }
+.hint.off { visibility: hidden; }
+
+/* 캐릭터 */
+.field { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.ch { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.pos { position: absolute; left: 0; top: 0; translate: -50% -100%; display: flex; flex-direction: column; align-items: center; }
+.ch.celebrate .pos { animation: hop .6s step-end infinite; }
+.sh { position: absolute; left: 50%; bottom: 6px; translate: -50% 0; width: 72%; height: 6px; background: rgba(11, 6, 24, .3); }
+.body { position: relative; }
+.pet {
+  display: block;
+  margin: 0;
+  padding: 10px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--cs);
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+.ch.me .pet { font-size: calc(var(--cs) * 1.3); }
+.pet:focus-visible { outline: 3px dashed var(--yellow); outline-offset: 2px; }
+.pet.shake { animation: shake .32s step-end 1; }
+.pet.evolve { animation: evolve .6s step-end 1; }
+.mark {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  translate: -50% 0;
+  font-family: var(--font-display);
+  font-size: 14px;
+  color: var(--yellow);
+  text-shadow: 2px 0 var(--line), -2px 0 var(--line), 0 2px var(--line), 0 -2px var(--line);
+  pointer-events: none;
+  animation: mark .6s step-end infinite;
+}
+.tag {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: -50% 2px;
+  padding: 2px 8px;
+  background: var(--yellow);
+  border: 3px solid var(--line);
+  color: var(--line);
+  font-size: 15px;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* 레벨업 메시지와 효과 */
+.banner { position: absolute; left: 0; right: 0; top: 12%; z-index: 3; display: flex; justify-content: center; pointer-events: none; padding: 0 8px; }
+.banner[hidden] { display: none; }
+.banner-in { text-align: center; }
+.banner-in.in { animation: pop .5s step-end 1; }
+.banner-title {
+  font-family: var(--font-display);
+  font-size: clamp(20px, 6.2vw, 40px);
+  color: var(--yellow);
+  text-shadow: 3px 0 var(--line), -3px 0 var(--line), 0 3px var(--line), 0 -3px var(--line), 4px 4px 0 var(--line);
+  animation: blink .4s step-end infinite;
+}
+.banner-sub {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 8px 14px;
+  background: var(--panel);
+  border: 4px solid var(--line);
+  color: var(--ink);
+  font-size: clamp(16px, 4.6vw, 22px);
+}
+.float {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  font-family: var(--font-display);
+  font-size: 16px;
+  white-space: nowrap;
+  color: var(--yellow);
+  text-shadow: 2px 0 var(--line), -2px 0 var(--line), 0 2px var(--line), 0 -2px var(--line);
+  animation: rise .7s steps(7) forwards;
+}
+.spark {
+  position: absolute;
+  z-index: 4;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  pointer-events: none;
+  animation: burst .8s steps(8) forwards;
+}
+
+/* 경험치 패널 */
+.panel {
+  flex: none;
+  background: var(--panel);
+  border: 4px solid var(--line);
+  box-shadow: inset 4px 4px 0 rgba(255, 255, 255, .12), inset -4px -4px 0 rgba(0, 0, 0, .3), 4px 4px 0 var(--line);
+  padding: 10px 12px;
+}
+.xp-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; font-size: 18px; }
+.label { font-family: var(--font-display); font-size: 12px; color: var(--yellow); }
+.xp-text { font-variant-numeric: tabular-nums; }
+.pips { display: flex; align-self: center; gap: 4px; margin-right: auto; }
+.pips::before { content: "KEY"; align-self: center; margin-right: 4px; font-family: var(--font-display); font-size: 9px; color: #cdbfee; }
+.pips i { width: 10px; height: 10px; background: var(--line); border: 2px solid #6a47b8; }
+.pips i.on { background: var(--yellow); border-color: var(--line); }
+.bar { position: relative; height: 28px; margin: 3px; background: var(--line); border: 4px solid var(--line); box-shadow: 0 0 0 3px #6a47b8; }
+.bar::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(90deg, transparent 0 12px, rgba(11, 6, 24, .55) 12px 14px); }
+.fill { height: 100%; width: 0; background: var(--bar); transition: width .16s steps(4); }
+.fill.max { background: repeating-linear-gradient(90deg, var(--yellow) 0 14px, var(--pink) 14px 28px); }
+
+@keyframes hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes mark { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes shake {
+  0% { transform: translateX(0) rotate(0); }
+  16% { transform: translateX(-6px) rotate(-10deg); }
+  33% { transform: translateX(6px) rotate(10deg); }
+  50% { transform: translateX(-4px) rotate(-6deg); }
+  66% { transform: translateX(4px) rotate(6deg); }
+  83% { transform: translateX(-2px) rotate(-2deg); }
+  100% { transform: translateX(0) rotate(0); }
+}
+@keyframes evolve {
+  0% { transform: scale(1); }
+  20% { transform: scale(.6); }
+  40% { transform: scale(1.5); }
+  60% { transform: scale(.9); }
+  80% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+@keyframes pop { 0% { transform: scale(.4); } 30% { transform: scale(1.25); } 60% { transform: scale(.95); } 100% { transform: scale(1); } }
+@keyframes blink { 0% { color: var(--yellow); } 50% { color: var(--pink); } 100% { color: var(--yellow); } }
+@keyframes hint { 0% { opacity: 1; } 50% { opacity: .5; } 100% { opacity: 1; } }
+@keyframes flash { 0% { opacity: .85; } 50% { opacity: .4; } 100% { opacity: 0; } }
+@keyframes rise { from { transform: translate(-50%, 0); opacity: 1; } to { transform: translate(-50%, -70px); opacity: 0; } }
+@keyframes burst { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(.3); opacity: 0; } }
+
+/* 움직임을 줄이는 설정을 쓰는 기기에서는 애니메이션과 걸어 다니기를 끕니다 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<main class="stage" id="stage">
+  <div class="sun" aria-hidden="true"></div>
+  <div class="cloud a" aria-hidden="true"></div>
+  <div class="cloud b" aria-hidden="true"></div>
+  <div class="ground" id="ground" aria-hidden="true">
+    <i class="fl" style="left: 9%; top: 34%; --c: #ff5c8a"></i>
+    <i class="fl" style="left: 27%; top: 78%; --c: #ffffff"></i>
+    <i class="fl" style="left: 41%; top: 26%; --c: #3ddcff"></i>
+    <i class="fl" style="left: 58%; top: 70%; --c: #ff9f1c"></i>
+    <i class="fl" style="left: 73%; top: 38%; --c: #ff5c8a"></i>
+    <i class="fl" style="left: 88%; top: 82%; --c: #ffffff"></i>
+    <i class="fl" style="left: 94%; top: 30%; --c: #3ddcff"></i>
+  </div>
+  <p class="hint" id="hint">▼ 알을 클릭하면 +1, 키보드는 3번에 +1!</p>
+  <div class="field" id="field"></div>
+  <div class="banner" id="banner" hidden aria-hidden="true">
+    <div class="banner-in" id="bannerIn">
+      <div class="banner-title" id="bannerTitle">LEVEL UP!</div>
+      <div class="banner-sub" id="bannerSub"></div>
+    </div>
+  </div>
+</main>
+<p class="sr" id="live" aria-live="polite"></p>
+
+<section class="panel" aria-label="경험치">
+  <div class="xp-row"><span class="label">EXP</span><span class="pips" id="pips" aria-hidden="true" title="키보드 3번 = 경험치 +1"><i></i><i></i><i></i></span><span class="xp-text" id="xpText">0 / 30</span></div>
+  <div class="bar" id="bar" role="progressbar" aria-label="경험치" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0"><div class="fill" id="fill"></div></div>
+</section>
+
+<script>
+/* ===== 게임 규칙: 여기 숫자를 바꾸면 난이도가 바뀌어요 ===== */
+const NEED = { 1: 30, 2: 60, 3: 90 };   // 레벨 1→2, 2→3, 3→4에 필요한 경험치
+const KEYS_PER_XP = 3;                  // 키보드를 몇 번 눌러야 경험치 1이 오르는지
+
+function gainXp(s) {
+  s.xp += 1;
+  if (s.xp < NEED[s.level]) return { type: 'xp' };
+  s.level += 1;
+  s.xp = 0;
+  return { type: 'levelup', level: s.level };
+}
+function clickOnce(s) {                 // 마우스 클릭(터치): 1번에 경험치 1
+  if (s.level >= 4) return { type: 'none' };
+  return gainXp(s);
+}
+function keyOnce(s) {                   // 키보드 입력: 3번에 경험치 1
+  if (s.level >= 4) return { type: 'none' };
+  s.tap += 1;
+  if (s.tap < KEYS_PER_XP) return { type: 'tap' };
+  s.tap = 0;
+  return gainXp(s);
+}
+function hatchNext(s) {                 // 큰 닭이 되면 새 알에서 다시 시작
+  s.coop += 1;
+  s.level = 1;
+  s.xp = 0;
+  s.tap = 0;
+}
+/* ===== 규칙 끝 ===== */
+
+const STAGES = {
+  1: { emoji: '🥚', name: '알' },
+  2: { emoji: '🐣', name: '병아리' },
+  3: { emoji: '🐥', name: '중간 닭' },
+  4: { emoji: '🐔', name: '큰 닭' }
+};
+const MSG = { 2: '병아리로 진화했다!', 3: '중간 닭으로 진화했다!', 4: '큰 닭으로 진화했다!' };
+const COLORS = ['#ffd23f', '#ff5c8a', '#3ddcff', '#5be37d', '#ff9f1c', '#ffffff'];
+
+const $ = (id) => document.getElementById(id);
+const stage = $('stage'), field = $('field'), ground = $('ground');
+const hint = $('hint'), pips = document.querySelectorAll('#pips i');
+const xpText = $('xpText'), bar = $('bar'), fill = $('fill');
+const banner = $('banner'), bannerIn = $('bannerIn'), bannerTitle = $('bannerTitle'), bannerSub = $('bannerSub');
+const live = $('live');
+const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const state = { level: 1, xp: 0, tap: 0, coop: 0 };  // coop = 지금까지 키운 큰 닭 수
+let locked = false;                                   // 큰 닭 연출 중에는 잠깐 입력을 막아요
+let bannerTimer = 0;
+let minX = 30, maxX = 300, minY = 150, maxY = 230;    // 캐릭터가 걸어 다닐 수 있는 범위
+const chars = [];
+let me = null;                                        // 지금 키우는 캐릭터
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+function restart(el, cls) {
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+function playAnim(c, cls) {
+  c.pet.classList.remove('shake', 'evolve');
+  void c.pet.offsetWidth;
+  c.pet.classList.add(cls);
+}
+
+/* 캐릭터는 잔디밭을 걸어 다녀요. 화면 아래쪽에 있을수록 가까워서 조금 더 커 보여요. */
+function pickTarget(c) {
+  c.tx = clamp(c.x + rand(-140, 140), minX, maxX);
+  c.ty = clamp(c.y + rand(-50, 50), minY, maxY);
+}
+function place(c, moving, t) {
+  const k = clamp((c.y - minY) / Math.max(1, maxY - minY), 0, 1);
+  const s = 0.8 + 0.35 * k;
+  c.el.style.transform = 'translate(' + c.x.toFixed(1) + 'px,' + c.y.toFixed(1) + 'px) scale(' + s.toFixed(3) + ')';
+  c.el.style.zIndex = c.kind === 'me' ? '1000' : String(Math.round(c.y));
+  const bob = moving ? Math.round(Math.abs(Math.sin(t / 110 + c.phase)) * 3) * 2 : 0;
+  c.body.style.transform = 'translateY(' + (-bob) + 'px) scaleX(' + (c.flip ? -1 : 1) + ')';
+}
+function measure() {
+  const H = field.clientHeight, W = field.clientWidth;
+  const gh = ground.offsetHeight;
+  minX = 30;
+  maxX = Math.max(minX + 10, W - 30);
+  minY = Math.min(H - 20, H - gh + 28);
+  maxY = Math.max(minY + 10, H - 40);
+  for (const c of chars) {
+    c.x = clamp(c.x, minX, maxX);
+    c.y = clamp(c.y, minY, maxY);
+    pickTarget(c);
+    place(c, false, 0);
+  }
+}
+let last = 0;
+function tick(t) {
+  const dt = Math.min(0.05, (t - last) / 1000 || 0);
+  last = t;
+  for (const c of chars) {
+    let moving = false;
+    if (c.pause > 0) {
+      c.pause -= dt;
+    } else {
+      const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy);
+      if (d < 3) {
+        c.pause = c.kind === 'me' ? rand(1.4, 3.6) : rand(0.6, 3);
+        pickTarget(c);
+      } else {
+        const step = Math.min(d, c.v * dt);
+        c.x += dx / d * step;
+        c.y += dy / d * step;
+        moving = true;
+        if (Math.abs(dx) > 2) c.flip = dx > 0;
+      }
+    }
+    place(c, moving, t);
+  }
+  requestAnimationFrame(tick);
+}
+
+function makeChar(level, kind, at) {
+  const el = document.createElement('div');
+  el.className = 'ch ' + (kind === 'me' ? 'me' : 'npc');
+  const pos = document.createElement('div');
+  pos.className = 'pos';
+  const sh = document.createElement('i');
+  sh.className = 'sh';
+  const body = document.createElement('div');
+  body.className = 'body';
+  const pet = document.createElement('button');
+  pet.type = 'button';
+  pet.className = 'pet';
+  const face = document.createElement('span');
+  face.textContent = STAGES[level].emoji;
+  pet.appendChild(face);
+  body.appendChild(pet);
+  pos.appendChild(sh);
+  pos.appendChild(body);
+  let mark = null, tag = null;
+  if (kind === 'me') {
+    mark = document.createElement('span');
+    mark.className = 'mark';
+    mark.textContent = '▼';
+    mark.setAttribute('aria-hidden', 'true');
+    pos.appendChild(mark);
+    tag = document.createElement('span');
+    tag.className = 'tag';
+    tag.setAttribute('aria-hidden', 'true');
+    pos.appendChild(tag);
+  } else {
+    pet.tabIndex = -1;
+  }
+  el.appendChild(pos);
+  field.appendChild(el);
+  const c = {
+    el, pos, body, pet, face, mark, tag, kind,
+    x: at ? at.x : rand(minX, maxX),
+    y: at ? at.y : rand(minY, maxY),
+    tx: 0, ty: 0, v: 30, pause: rand(0.2, 1.2), flip: false, phase: rand(0, 6.28)
+  };
+  pet.addEventListener('animationend', () => pet.classList.remove('shake', 'evolve'));
+  pet.addEventListener('click', (e) => onChar(c, e));
+  pickTarget(c);
+  chars.push(c);
+  place(c, false, 0);
+  return c;
+}
+
+/* 큰 닭이 된 캐릭터는 그냥 돌아다니는 닭이 되고, 새 알이 나타나요 */
+function graduate() {
+  const c = me;
+  c.kind = 'npc';
+  c.el.classList.remove('me', 'celebrate');
+  c.el.classList.add('npc');
+  if (c.mark) { c.mark.remove(); c.mark = null; }
+  if (c.tag) { c.tag.remove(); c.tag = null; }
+  c.pet.tabIndex = -1;
+  c.pet.setAttribute('aria-label', '큰 닭. 누르면 꼬꼬!');
+  c.v = rand(38, 60);
+  c.pause = 0;
+  pickTarget(c);
+  me = makeChar(1, 'me');
+}
+
+/* 화면 갱신: 상태(state)를 보고 이름표, 경험치 바, 안내 문구를 다시 그려요 */
+function render() {
+  const st = STAGES[state.level];
+  const maxed = state.level >= 4;
+  document.body.dataset.level = String(state.level);
+  me.face.textContent = st.emoji;
+  me.tag.textContent = 'LV.' + state.level + ' ' + st.name;
+  pips.forEach((p, i) => p.classList.toggle('on', !maxed && i < state.tap));
+  me.pet.setAttribute('aria-label', st.name + ', 레벨 ' + state.level + (maxed ? '' : '. 누르면 경험치 +1'));
+  me.v = 24 + state.level * 5;
+
+  if (maxed) {
+    xpText.textContent = 'MAX';
+    fill.style.width = '100%';
+    fill.classList.add('max');
+    bar.setAttribute('aria-valuemax', '1');
+    bar.setAttribute('aria-valuenow', '1');
+  } else {
+    const need = NEED[state.level];
+    xpText.textContent = state.xp + ' / ' + need;
+    fill.style.width = (state.xp / need * 100) + '%';
+    fill.classList.remove('max');
+    bar.setAttribute('aria-valuemax', String(need));
+    bar.setAttribute('aria-valuenow', String(state.xp));
+  }
+  hint.classList.toggle('off', !(state.level === 1 && state.xp === 0 && state.tap === 0 && state.coop === 0));
+}
+
+function spawnFloat(e, text) {
+  const s = stage.getBoundingClientRect();
+  let x = e.clientX, y = e.clientY;
+  if (!x && !y) {
+    const p = e.currentTarget.getBoundingClientRect();
+    x = p.left + p.width / 2;
+    y = p.top + p.height / 3;
+  }
+  const el = document.createElement('span');
+  el.className = 'float';
+  el.textContent = text;
+  el.style.left = (x - s.left - stage.clientLeft + (Math.random() * 24 - 12)) + 'px';
+  el.style.top = (y - s.top - stage.clientTop - 10) + 'px';
+  stage.appendChild(el);
+  setTimeout(() => el.remove(), 750);
+}
+
+function sparkle(n) {
+  const s = stage.getBoundingClientRect();
+  const p = me.pet.getBoundingClientRect();
+  const cx = p.left + p.width / 2 - s.left - stage.clientLeft;
+  const cy = p.top + p.height / 2 - s.top - stage.clientTop;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + Math.random() * 0.3;
+    const d = 50 + Math.random() * 80;
+    const el = document.createElement('i');
+    el.className = 'spark';
+    el.style.left = cx + 'px';
+    el.style.top = cy + 'px';
+    el.style.background = COLORS[i % COLORS.length];
+    el.style.setProperty('--dx', Math.round(Math.cos(a) * d) + 'px');
+    el.style.setProperty('--dy', Math.round(Math.sin(a) * d) + 'px');
+    stage.appendChild(el);
+    setTimeout(() => el.remove(), 900);
+  }
+  restart(stage, 'flash');
+}
+
+function showBanner(title, sub, ms) {
+  clearTimeout(bannerTimer);
+  bannerTitle.textContent = title;
+  bannerSub.textContent = sub;
+  banner.hidden = false;
+  restart(bannerIn, 'in');
+  live.textContent = '';
+  live.textContent = title + ' ' + sub;
+  bannerTimer = setTimeout(() => { banner.hidden = true; }, ms);
+}
+
+function onLevelUp(level) {
+  playAnim(me, 'evolve');
+  sparkle(level === 4 ? 28 : 18);
+  showBanner('LEVEL UP!', MSG[level], 1800);
+  if (level === 4) {
+    locked = true;
+    me.pause = 999;
+    me.el.classList.add('celebrate');
+    setTimeout(() => {
+      hatchNext(state);
+      locked = false;
+      graduate();
+      render();
+      sparkle(10);
+      showBanner('NEW EGG!', '새 알이 나타났다!', 1600);
+    }, 2400);
+  }
+}
+
+/* 캐릭터를 클릭(터치)했을 때 */
+function onChar(c, e) {
+  if (c.kind !== 'me') {                // 다 큰 닭: 인사만 해요
+    playAnim(c, 'shake');
+    spawnFloat(e, '꼬꼬!');
+    c.pause = Math.max(c.pause, 0.8);
+    return;
+  }
+  if (locked) { playAnim(c, 'shake'); return; }
+  const r = clickOnce(state);
+  c.pause = Math.max(c.pause, 0.9);     // 누르는 동안 잠깐 멈춰요
+  render();
+  spawnFloat(e, '+1');
+  if (r.type === 'levelup') onLevelUp(r.level);
+  else playAnim(c, 'shake');
+}
+
+/* 키보드 입력: 화면 어디서든 타이핑하면 세고, 3번째마다 경험치 1이 올라요.
+   글자 자체가 아니라 물리 키(e.code)를 보기 때문에 한글 입력 상태에서도 똑같이 세어져요. */
+const TYPING = /^(Key[A-Z]|Digit\d|Numpad.+|Space|Backspace|Enter|Minus|Equal|Bracket(Left|Right)|Backslash|Semicolon|Quote|Comma|Period|Slash|Backquote)$/;
+document.addEventListener('keydown', (e) => {
+  if (locked || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !TYPING.test(e.code)) return;
+  if ((e.code === 'Enter' || e.code === 'Space') && e.target instanceof HTMLButtonElement) return;  // 버튼의 엔터/스페이스는 클릭으로 세어져요
+  const r = keyOnce(state);
+  render();
+  if (r.type !== 'tap') spawnFloat({ currentTarget: me.pet }, '+1');
+  if (r.type === 'levelup') onLevelUp(r.level);
+  else playAnim(me, 'shake');
+});
+
+/* 시작 */
+measure();
+me = makeChar(1, 'me', { x: (minX + maxX) / 2, y: (minY + maxY) / 2 });
+render();
+if ('ResizeObserver' in window) new ResizeObserver(measure).observe(field);
+else window.addEventListener('resize', measure);
+if (!REDUCED) requestAnimationFrame(tick);
+</script>
+</body>
+</html>
