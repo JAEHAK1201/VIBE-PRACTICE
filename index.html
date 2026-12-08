@@ -522,7 +522,7 @@ body[data-level="5"] { --bar: var(--yellow); }
 <div class="overlay dialog noxp" id="confirmScreen" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
   <div class="panel confirm-box">
     <h2 id="confirmTitle">처음부터 다시 할까요?</h2>
-    <p><span id="confirmName"></span>님의 기록(레벨, 경험치, 키운 닭, 도감, 타자·클릭 수)이 모두 지워지고 새 알부터 시작해요. 되돌릴 수 없어요.</p>
+    <p><span id="confirmName"></span>님의 기록(레벨, 경험치, 키운 닭, 도감, 타자·클릭 수)과 랭킹 기록이 모두 지워지고 새 알부터 시작해요. 되돌릴 수 없어요.</p>
     <div class="btns">
       <button class="btn" type="button" id="cancelBtn">취소</button>
       <button class="btn danger" type="button" id="okResetBtn">처음부터 다시</button>
@@ -542,6 +542,7 @@ const MAX_NPC = 100;                    // 화면에 한꺼번에 보이는 닭�
 /* 랭킹: 구글 시트(Apps Script 웹 앱) 주소. 시트 코드는 ranking/Code.gs 에 있어요 */
 const RANK_URL = 'https://script.google.com/macros/s/AKfycbygH5pJT9obaf54r9T8JMHpzQcONtKGk721G31oay9eoIDVbv1UUKquxwAIRRYlfBfd/exec';
 const RANK_EVERY_SEC = 60;              // 몇 초마다 늘어난 기록을 랭킹에 보낼지
+const RANK_SEASON = 2;                  // 랭킹을 싹 비우고 새로 시작할 때 1씩 올려요 (그 전까지의 기록은 랭킹에 다시 올리지 않아요)
 
 /* 레벨 5에서 무작위로 하나가 나와요 (모두 같은 확률) */
 const TYPES = [
@@ -586,7 +587,7 @@ function newRankId() {
   return Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 function freshRank(id, on) {
-  return { on: on !== false, id: id || newRankId(), keys: 0, clicks: 0, lv5: 0, joined: false };
+  return { on: on !== false, id: id || newRankId(), keys: 0, clicks: 0, lv5: 0, joined: false, season: RANK_SEASON };
 }
 function gainXp(s) {
   s.xp += 1;
@@ -683,6 +684,12 @@ function normalizeSaved(d) {
   s.rank.clicks = Math.min(toInt(rk.clicks, 0, 1e12), s.clicks);
   s.rank.lv5 = Math.min(toInt(rk.lv5, 0, 1e12), s.coop);
   s.rank.joined = rk.joined === true;
+  if (rk.season !== RANK_SEASON) {      // 랭킹을 새로 시작했으면, 지금까지의 기록은 이미 보낸 것으로 쳐요
+    s.rank.keys = s.keys;
+    s.rank.clicks = s.clicks;
+    s.rank.lv5 = s.coop;
+    s.rank.joined = false;
+  }
   return s;
 }
 /* ===== 규칙 끝 ===== */
@@ -1087,27 +1094,46 @@ async function rankPost(body) {
   const r = await fetch(RANK_URL, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain' } });
   return r.json();
 }
+/* "처음부터 다시"로 랭킹에서 빼야 하는 기록 번호들. 인터넷이 안 되면 모아 뒀다가 나중에 지워요 */
+const RANK_LEAVE_KEY = 'dhg:rankLeave';
+function leaveList() {
+  try { const a = JSON.parse(lsGet(RANK_LEAVE_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+function queueLeave(id) {
+  const a = leaveList();
+  if (!a.includes(id)) a.push(id);
+  lsSet(RANK_LEAVE_KEY, JSON.stringify(a));
+}
+async function flushLeaves() {
+  for (const id of leaveList()) {
+    try {
+      const d = await rankPost({ action: 'leave', id: id });
+      if (!d || !d.ok) continue;
+    } catch (e) { return; }
+    lsSet(RANK_LEAVE_KEY, JSON.stringify(leaveList().filter((x) => x !== id)));
+  }
+}
 async function rankSubmit() {
-  if (rankBusy || !rankCan()) return;
-  const rk = state.rank, who = player;
-  const add = {
-    keys: Math.max(0, state.keys - rk.keys),
-    clicks: Math.max(0, state.clicks - rk.clicks),
-    lv5: Math.max(0, state.coop - rk.lv5)
-  };
-  if (rk.joined && !add.keys && !add.clicks && !add.lv5) return;
+  if (rankBusy || !started) return;
   rankBusy = true;
   try {
+    await flushLeaves();
+    if (!rankCan()) return;
+    const rk = state.rank, who = player;
+    const add = {
+      keys: Math.max(0, state.keys - rk.keys),
+      clicks: Math.max(0, state.clicks - rk.clicks),
+      lv5: Math.max(0, state.coop - rk.lv5)
+    };
+    if (rk.joined && !add.keys && !add.clicks && !add.lv5) return;
     const d = await rankPost({ id: rk.id, name: who, keys: add.keys, clicks: add.clicks, lv5: add.lv5 });
-    if (player !== who || state.rank !== rk || !rk.on) return;   // 그 사이 사람을 바꾸거나 참여를 껐으면 버려요
-    if (d && d.ok) {
+    if (d && d.ok) {                    // 시트에 들어간 만큼은 꼭 "보냈음"으로 적어 둬요 (두 번 더해지지 않게)
       rk.keys += add.keys;
       rk.clicks += add.clicks;
       rk.lv5 += add.lv5;
-      rk.joined = true;
-      rankError = '';
-      save();
-    } else {
+      rk.joined = player === who;       // 그 사이 닉네임을 바꿨으면 다음에 새 닉네임을 다시 보내요
+      if (state.rank === rk) { rankError = ''; save(); }
+    } else if (state.rank === rk) {
       rankError = RANK_ERRORS[d && d.error] || '랭킹에 기록을 올리지 못했어요. 잠시 뒤에 다시 해 볼게요.';
     }
   } catch (e) {
@@ -1198,6 +1224,7 @@ rankToggle.addEventListener('click', async () => {
   rankToggle.disabled = true;
   if (rk.on) {
     rankMsg.textContent = '랭킹에서 내 기록을 지우는 중...';
+    while (rankBusy) await new Promise((r) => setTimeout(r, 200));   // 보내는 중인 기록이 끝난 뒤에 지워요
     try {
       const d = await rankPost({ action: 'leave', id: rk.id });
       if (!d || !d.ok) throw new Error('bad');
@@ -1388,18 +1415,23 @@ okResetBtn.addEventListener('click', () => {
   clearWorld();
   const rk = state.rank;
   Object.assign(state, freshState());
-  state.rank = freshRank(rk.id, rk.on);   // 랭킹 번호와 참여 여부는 그대로 (랭킹 기록은 줄지 않아요)
+  state.rank = freshRank(null, rk.on);  // 새 번호로 처음부터: 예전 기록은 랭킹에서 지워요
+  if (player !== '손님') queueLeave(rk.id);
   buildWorld();
   render();
   save();
+  rankSubmit();
 });
 
 /* ---------- 시작 화면 ---------- */
+let renaming = false;                   // 닉네임 바꾸기 중이면 true (키우던 닭과 기록은 그대로 이어져요)
 function openStart(switching) {
+  renaming = !!switching;
   leadEl.textContent = switching
-    ? '다른 사람이 하려면 새 닉네임을 입력하세요. 같은 닉네임이면 이어서 할 수 있어요.'
+    ? '새 닉네임을 입력하세요. 키우던 닭과 기록, 랭킹은 그대로 이어져요.'
     : '닉네임을 입력하고 시작하세요.';
   backBtn.hidden = !switching;
+  skipBtn.hidden = !!switching;
   nick.value = switching ? player : '';
   msgEl.textContent = '';
   startScreen.hidden = false;
@@ -1429,8 +1461,50 @@ startForm.addEventListener('submit', (e) => {
     nick.focus();
     return;
   }
-  startGame(name);
+  if (renaming) renamePlayer(name);
+  else startGame(name);
 });
+/* 닉네임 바꾸기: 지금 기록을 새 닉네임으로 옮겨요. 랭킹에서도 같은 사람으로 이름만 바뀌어요 */
+async function renamePlayer(name) {
+  const oldKey = profileKey(player), newKey = profileKey(name);
+  if (name === player) { startScreen.hidden = true; return; }
+  if (name === '손님') { msgEl.textContent = "'손님'으로는 바꿀 수 없어요."; return; }
+  if (newKey !== oldKey && lsGet(newKey)) {
+    msgEl.textContent = '이 기기에 같은 닉네임의 기록이 이미 있어요. 다른 닉네임을 써 주세요.';
+    return;
+  }
+  const rk = state.rank;
+  if (rk.on && player !== '손님') {     // 랭킹에서 다른 사람이 쓰는 닉네임인지 먼저 확인해요
+    msgEl.textContent = '확인하는 중...';
+    while (rankBusy) await new Promise((r) => setTimeout(r, 200));
+    rankBusy = true;
+    try {
+      const d = await rankPost({ id: rk.id, name: name, keys: 0, clicks: 0, lv5: 0 });
+      if (d && d.error === 'name_taken') {
+        msgEl.textContent = '랭킹에서 다른 사람이 쓰고 있는 닉네임이에요. 다른 닉네임을 써 주세요.';
+        return;
+      }
+      rk.joined = !!(d && d.ok);
+    } catch (e) {
+      rk.joined = false;                // 인터넷이 안 되면 나중에 새 닉네임을 다시 보내요
+    } finally {
+      rankBusy = false;
+    }
+  } else {
+    rk.joined = false;
+  }
+  player = name;
+  save();
+  if (newKey !== oldKey) lsDel(oldKey);
+  lsSet(LAST_KEY, name);
+  whoEl.textContent = name;
+  whoEl.title = name;
+  rankError = '';
+  msgEl.textContent = '';
+  startScreen.hidden = true;
+  render();
+  setTimeout(rankSubmit, 1000);
+}
 skipBtn.addEventListener('click', () => startGame('손님'));
 backBtn.addEventListener('click', () => { startScreen.hidden = true; });
 nick.addEventListener('input', () => { msgEl.textContent = ''; });
