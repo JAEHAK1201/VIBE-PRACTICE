@@ -186,6 +186,8 @@ body[data-level="5"] { --bar: var(--yellow); }
 
 /* 닭 꾸미기: 위치(left/top/크기)는 이모지 상자 기준 %, 이모지 소품 크기는 em이에요 */
 .fbox { position: relative; display: inline-block; isolation: isolate; }
+/* 알(LV1)과 병아리(LV2)는 조금 작게 */
+.pet[data-lv="1"] .fbox, .pet[data-lv="2"] .fbox { font-size: .75em; }
 .face { display: inline-block; }
 .acc { position: absolute; inset: 0; pointer-events: none; }
 .acc > * { position: absolute; display: block; line-height: 1; font-style: normal; }
@@ -746,6 +748,7 @@ function applyLook(c, level, look) {
   c.face.textContent = STAGES[level].emoji;
   c.pet.classList.toggle('rare', level >= 2 && look.c === 1);
   c.pet.dataset.type = type;
+  c.pet.dataset.lv = String(level);
   c.acc.innerHTML = type ? ACC[type] : '';
 }
 function measure() {
