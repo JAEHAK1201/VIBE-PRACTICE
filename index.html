@@ -155,6 +155,21 @@ body[data-level="5"] { --bar: var(--yellow); }
 .dex-card.locked { background: #3a2a66; color: #9d8bc9; }
 .dex-card.locked .fbox { filter: brightness(0); }
 .dex-card.fresh { animation: blink .4s step-end 6; outline: 3px solid var(--yellow); }
+/* 랭킹 창 */
+.rank-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.rank-tab[aria-pressed="true"] { background: var(--yellow); }
+.rank-tab[aria-pressed="false"] { background: #4b2f8a; color: var(--ink); }
+.rank-msg { min-height: 1.2em; margin: 6px 0 0; color: #ff9bb8; font-size: 14px; line-height: 1.4; }
+.rank-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; }
+.rank-col { background: #241547; border: 3px solid var(--line); padding: 8px; }
+.rank-col h3 { margin: 0 0 6px; font-size: 16px; font-weight: normal; color: var(--yellow); }
+.rank-col ol { margin: 0; padding: 0; list-style: none; }
+.rank-col li { display: flex; justify-content: space-between; gap: 6px; font-size: 14px; line-height: 1.6; }
+.rank-col li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-col li.me { color: var(--yellow); }
+.rank-col .mine { margin-top: 6px; padding-top: 6px; border-top: 2px dashed #6a47b8; font-size: 13px; color: #cdbfee; }
+.rank-col .empty { font-size: 13px; color: #9d8bc9; }
+.rank-join { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; font-size: 15px; }
 .auto { padding: 4px 8px; background: var(--green); border: 3px solid var(--line); color: var(--line); font-size: 13px; line-height: 1.3; white-space: nowrap; }
 .nosave { padding: 4px 8px; background: var(--pink); border: 3px solid var(--line); color: var(--line); font-size: 13px; line-height: 1.3; white-space: nowrap; }
 .menu {
@@ -434,6 +449,7 @@ body[data-level="5"] { --bar: var(--yellow); }
   </div>
   <div class="menu noxp" id="menu" hidden>
     <button class="btn" id="dexBtn" type="button">도감 <span id="dexCount"></span></button>
+    <button class="btn" id="rankBtn" type="button">랭킹</button>
     <button class="btn" id="switchBtn" type="button">닉네임 바꾸기</button>
     <button class="btn" id="resetBtn" type="button">처음부터 다시</button>
   </div>
@@ -460,7 +476,7 @@ body[data-level="5"] { --bar: var(--yellow); }
         <button class="btn" type="button" id="skipBtn">건너뛰기</button>
         <button class="btn" type="button" id="backBtn" hidden>돌아가기</button>
       </div>
-      <p class="note">같은 닉네임으로 들어오면 이어서 할 수 있어요. 닉네임과 기록은 이 기기의 브라우저 안에만 저장돼요.</p>
+      <p class="note">같은 닉네임으로 들어오면 이어서 할 수 있어요. 기록은 이 기기의 브라우저 안에 저장되고, 랭킹에는 닉네임과 타자·클릭·LV5 닭 수만 올라가요.</p>
     </form>
   </div>
 </div>
@@ -477,6 +493,28 @@ body[data-level="5"] { --bar: var(--yellow); }
     <h3 class="dex-sub">레벨 5 닭</h3>
     <div class="dex-grid" id="dexSpecial"></div>
     <p class="note">까만 칸은 아직 못 찾은 닭이에요. 희귀 색은 병아리가 될 때 1/5 확률로 나오고, 레벨 5가 되면 1/3 확률로 쌍란(알 2개)이 나와요.</p>
+  </div>
+</div>
+
+<!-- 랭킹 -->
+<div class="overlay dialog noxp" id="rankScreen" role="dialog" aria-modal="true" aria-labelledby="rankTitle" hidden>
+  <div class="panel dex-box">
+    <div class="dex-head">
+      <h2 id="rankTitle">랭킹</h2>
+      <button class="btn small" type="button" id="rankClose">닫기</button>
+    </div>
+    <div class="rank-tabs">
+      <button class="btn small rank-tab" type="button" data-period="weekly" aria-pressed="true">이번 주</button>
+      <button class="btn small rank-tab" type="button" data-period="total" aria-pressed="false">누적</button>
+      <button class="btn small" type="button" id="rankRefresh">새로고침</button>
+    </div>
+    <p class="rank-msg" id="rankMsg" aria-live="polite"></p>
+    <div class="rank-grid" id="rankGrid"></div>
+    <div class="rank-join">
+      <span id="rankState"></span>
+      <button class="btn small" type="button" id="rankToggle"></button>
+    </div>
+    <p class="note">랭킹에는 닉네임과 타자·클릭 수, 다 키운 LV5 닭 수만 올라가요. 참여를 끄면 랭킹에 올라간 내 기록이 지워지고, 다시 켜면 지금까지의 기록으로 다시 올라가요. '손님'으로 하면 참여할 수 없어요.</p>
   </div>
 </div>
 
@@ -501,6 +539,9 @@ const TWIN_CHANCE = 1 / 3;              // 레벨 5가 될 때 알이 2개(쌍�
 const MAX_BROOD = 6;                    // 저장된 기록에서 불러올 수 있는 알의 최대 수 (예전 버전에서 늘어난 알을 지키려고 남겨 둬요)
 const KEYS_PER_XP = 3;                  // 키보드를 몇 번 눌러야 경험치 1이 오르는지
 const MAX_NPC = 100;                    // 화면에 한꺼번에 보이는 닭의 최대 수 (키운 수는 계속 쌓여요)
+/* 랭킹: 구글 시트(Apps Script 웹 앱) 주소. 시트 코드는 ranking/Code.gs 에 있어요 */
+const RANK_URL = 'https://script.google.com/macros/s/AKfycbygH5pJT9obaf54r9T8JMHpzQcONtKGk721G31oay9eoIDVbv1UUKquxwAIRRYlfBfd/exec';
+const RANK_EVERY_SEC = 60;              // 몇 초마다 늘어난 기록을 랭킹에 보낼지
 
 /* 레벨 5에서 무작위로 하나가 나와요 (모두 같은 확률) */
 const TYPES = [
@@ -536,7 +577,16 @@ function discoverChain(s, level, k, c) { // 이 닭이 거쳐 온 단계를 모�
    각자 다른 건 c(0 보통, 1 희귀 색)와 k(레벨 5 종류 번호, -1 = 아직 없음)뿐이에요 */
 const newEgg = () => ({ k: -1, c: 0 });
 function freshState() {                 // eggs: 레벨 5가 되면 낳을 알 수 / flock: 다 키운 닭들 / dex: 도감 / keys, clicks: 누적 타자·클릭 수
-  return { level: 1, xp: 0, tap: 0, coop: 0, eggs: 0, keys: 0, clicks: 0, brood: [newEgg()], flock: [], dex: [dexKey(1, -1, 0)] };
+  return { level: 1, xp: 0, tap: 0, coop: 0, eggs: 0, keys: 0, clicks: 0, brood: [newEgg()], flock: [], dex: [dexKey(1, -1, 0)], rank: freshRank() };
+}
+/* 랭킹 정보: on 참여 여부(기본 참여), id 이 기록만의 비밀 번호, keys/clicks/lv5 지금까지 랭킹에 보낸 양, joined 등록됐는지 */
+function newRankId() {
+  const a = new Uint8Array(16);
+  crypto.getRandomValues(a);
+  return Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+function freshRank(id, on) {
+  return { on: on !== false, id: id || newRankId(), keys: 0, clicks: 0, lv5: 0, joined: false };
 }
 function gainXp(s) {
   s.xp += 1;
@@ -583,7 +633,7 @@ function hatchNext(s) {                 // 레벨 5가 되면 다 큰 닭들은 
 /* 저장: 레벨 5 연출 중에 저장돼도 "이미 알을 낳은 상태"로 저장해서, 다시 열었을 때 알이 또 생기지 않아요 */
 function snapshotOf(s) {
   const c = {
-    level: s.level, xp: s.xp, tap: s.tap, coop: s.coop, eggs: s.eggs, keys: s.keys, clicks: s.clicks,
+    level: s.level, xp: s.xp, tap: s.tap, coop: s.coop, eggs: s.eggs, keys: s.keys, clicks: s.clicks, rank: Object.assign({}, s.rank),
     brood: s.brood.map((b) => ({ k: b.k, c: b.c })), flock: s.flock.slice(), dex: s.dex.slice()
   };
   if (c.level >= MAX_LEVEL) hatchNext(c);
@@ -607,6 +657,7 @@ function normalizeSaved(d) {
     eggs: toInt(d.eggs, 0, MAX_BROOD),
     keys: toInt(d.keys, 0, 1e12),
     clicks: toInt(d.clicks, 0, 1e12),
+    rank: null,
     brood: [],
     flock: [],
     dex: []
@@ -626,6 +677,12 @@ function normalizeSaved(d) {
   for (const b of s.brood) discoverChain(s, s.level, b.k, b.c);
   if (s.level >= top) hatchNext(s);
   else s.xp = Math.min(s.xp, NEED[s.level] - 1);
+  const rk = (d.rank && typeof d.rank === 'object') ? d.rank : {};
+  s.rank = freshRank(/^[a-f0-9]{32}$/.test(String(rk.id)) ? String(rk.id) : null, rk.on !== false);
+  s.rank.keys = Math.min(toInt(rk.keys, 0, 1e12), s.keys);
+  s.rank.clicks = Math.min(toInt(rk.clicks, 0, 1e12), s.clicks);
+  s.rank.lv5 = Math.min(toInt(rk.lv5, 0, 1e12), s.coop);
+  s.rank.joined = rk.joined === true;
   return s;
 }
 /* ===== 규칙 끝 ===== */
@@ -1011,6 +1068,156 @@ function openDex() {
 }
 function closeDex() { dexScreen.hidden = true; }
 
+/* ---------- 랭킹 ----------
+   지난번에 보낸 뒤로 늘어난 타자·클릭·LV5 닭 수만 1분마다 구글 시트로 보내요.
+   그래서 "처음부터 다시"를 해도 랭킹 기록은 줄지 않아요. */
+const rankScreen = $('rankScreen'), rankClose = $('rankClose'), rankRefresh = $('rankRefresh');
+const rankMsg = $('rankMsg'), rankGrid = $('rankGrid'), rankState = $('rankState'), rankToggle = $('rankToggle');
+const rankTabs = Array.from(document.querySelectorAll('.rank-tab'));
+const RANK_ERRORS = {
+  name_taken: '같은 닉네임을 다른 사람이 이미 쓰고 있어서 랭킹에 올라가지 않아요. 메뉴의 [사람 바꾸기]에서 다른 닉네임으로 해 보세요.',
+  too_fast: '기록이 너무 빨리 늘어나서 이번에는 받지 않았어요.',
+  too_big: '처음 올리는 기록이 너무 커서 받지 않았어요.',
+  too_many_chickens: 'LV5 닭이 너무 빨리 늘어나서 이번에는 받지 않았어요.',
+  bad_name: '이 닉네임으로는 랭킹에 참여할 수 없어요.'
+};
+let rankBusy = false, rankError = '', rankData = null, rankPeriod = 'weekly';
+function rankCan() { return started && player !== '손님' && state.rank.on; }
+async function rankPost(body) {
+  const r = await fetch(RANK_URL, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain' } });
+  return r.json();
+}
+async function rankSubmit() {
+  if (rankBusy || !rankCan()) return;
+  const rk = state.rank, who = player;
+  const add = {
+    keys: Math.max(0, state.keys - rk.keys),
+    clicks: Math.max(0, state.clicks - rk.clicks),
+    lv5: Math.max(0, state.coop - rk.lv5)
+  };
+  if (rk.joined && !add.keys && !add.clicks && !add.lv5) return;
+  rankBusy = true;
+  try {
+    const d = await rankPost({ id: rk.id, name: who, keys: add.keys, clicks: add.clicks, lv5: add.lv5 });
+    if (player !== who || state.rank !== rk || !rk.on) return;   // 그 사이 사람을 바꾸거나 참여를 껐으면 버려요
+    if (d && d.ok) {
+      rk.keys += add.keys;
+      rk.clicks += add.clicks;
+      rk.lv5 += add.lv5;
+      rk.joined = true;
+      rankError = '';
+      save();
+    } else {
+      rankError = RANK_ERRORS[d && d.error] || '랭킹에 기록을 올리지 못했어요. 잠시 뒤에 다시 해 볼게요.';
+    }
+  } catch (e) {
+    rankError = '인터넷 연결을 확인해 주세요. 연결되면 다시 올릴게요.';
+  } finally {
+    rankBusy = false;
+  }
+}
+function rankColumn(title, unit, b) {
+  const col = document.createElement('div');
+  col.className = 'rank-col';
+  const h = document.createElement('h3');
+  h.textContent = title;
+  col.append(h);
+  if (!b || !b.top.length) {
+    const p = document.createElement('p');
+    p.className = 'empty';
+    p.textContent = '아직 기록이 없어요';
+    col.append(p);
+    return col;
+  }
+  const ol = document.createElement('ol');
+  b.top.forEach((x, i) => {
+    const li = document.createElement('li');
+    const n = document.createElement('span'), v = document.createElement('span');
+    n.textContent = (i + 1) + '. ' + x.name;
+    n.title = x.name;
+    v.textContent = x.value.toLocaleString('ko-KR') + unit;
+    if (b.me && b.me.rank === i + 1) li.className = 'me';
+    li.append(n, v);
+    ol.append(li);
+  });
+  col.append(ol);
+  if (b.me) {
+    const m = document.createElement('p');
+    m.className = 'mine';
+    m.textContent = '내 순위: ' + b.me.rank + '위 / ' + b.me.of + '명 (' + b.me.value.toLocaleString('ko-KR') + unit + ')';
+    col.append(m);
+  }
+  return col;
+}
+function drawRank() {
+  for (const t of rankTabs) t.setAttribute('aria-pressed', String(t.dataset.period === rankPeriod));
+  if (player === '손님') {
+    rankState.textContent = '손님은 랭킹에 참여할 수 없어요';
+    rankToggle.hidden = true;
+  } else {
+    rankState.textContent = state.rank.on ? '랭킹 참여 중' : '랭킹 참여 꺼짐';
+    rankToggle.hidden = false;
+    rankToggle.textContent = state.rank.on ? '참여 끄기' : '참여하기';
+  }
+  if (!rankData) { rankGrid.replaceChildren(); return; }
+  const b = rankData[rankPeriod];
+  rankTitle.textContent = rankPeriod === 'weekly' ? '이번 주 랭킹 (' + rankData.week.slice(5).replace('-', '/') + ' 월요일부터)' : '누적 랭킹';
+  rankGrid.replaceChildren(rankColumn('타자', '타', b.keys), rankColumn('클릭', '번', b.clicks), rankColumn('LV5 닭', '마리', b.lv5));
+}
+const rankTitle = $('rankTitle');
+async function loadRank() {
+  rankMsg.textContent = '불러오는 중...';
+  rankRefresh.disabled = true;
+  await rankSubmit();                   // 내 최신 기록을 먼저 올리고 받아 와요
+  try {
+    const r = await fetch(RANK_URL + '?id=' + encodeURIComponent(state.rank.on ? state.rank.id : ''));
+    const d = await r.json();
+    if (!d || !d.ok) throw new Error('bad');
+    rankData = d;
+    rankMsg.textContent = rankCan() ? rankError : '';
+  } catch (e) {
+    rankMsg.textContent = '랭킹을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.';
+  }
+  rankRefresh.disabled = false;
+  drawRank();
+}
+function openRank() {
+  rankScreen.hidden = false;
+  drawRank();
+  rankClose.focus();
+  loadRank();
+}
+function closeRank() { rankScreen.hidden = true; }
+rankClose.addEventListener('click', closeRank);
+rankRefresh.addEventListener('click', loadRank);
+rankScreen.addEventListener('click', (e) => { if (e.target === rankScreen) closeRank(); });
+for (const t of rankTabs) t.addEventListener('click', () => { rankPeriod = t.dataset.period; drawRank(); });
+rankToggle.addEventListener('click', async () => {
+  if (player === '손님') return;
+  const rk = state.rank;
+  rankToggle.disabled = true;
+  if (rk.on) {
+    rankMsg.textContent = '랭킹에서 내 기록을 지우는 중...';
+    try {
+      const d = await rankPost({ action: 'leave', id: rk.id });
+      if (!d || !d.ok) throw new Error('bad');
+    } catch (e) {
+      rankMsg.textContent = '지금은 끌 수 없어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+      rankToggle.disabled = false;
+      return;
+    }
+    rk.on = false;
+    rankError = '';
+  } else {
+    rk.on = true;
+  }
+  rk.keys = 0; rk.clicks = 0; rk.lv5 = 0; rk.joined = false;   // 다시 켜면 지금까지의 기록으로 새로 올라가요
+  save();
+  rankToggle.disabled = false;
+  await loadRank();
+});
+setInterval(rankSubmit, RANK_EVERY_SEC * 1000);
+
 /* ---------- 효과 ---------- */
 function anchor(c) {
   const p = (c || mine[0]).pet.getBoundingClientRect();
@@ -1113,7 +1320,7 @@ function onLevelUp(level, found) {
 
 /* ---------- 입력: 클릭/터치는 화면 어디든 경험치 1, 키보드는 3번에 1 ---------- */
 function inputBlocked() {               // 시작 화면이나 확인 창이 떠 있으면 경험치를 세지 않아요
-  return !started || !startScreen.hidden || !confirmScreen.hidden || !dexScreen.hidden;
+  return !started || !startScreen.hidden || !confirmScreen.hidden || !dexScreen.hidden || !rankScreen.hidden;
 }
 function addClick(e) {
   state.clicks += 1;
@@ -1154,6 +1361,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (!confirmScreen.hidden) closeConfirm();
   else if (!dexScreen.hidden) { closeDex(); menuBtn.focus(); }
+  else if (!rankScreen.hidden) { closeRank(); menuBtn.focus(); }
   else if (!startScreen.hidden && !backBtn.hidden) backBtn.click();
   else if (!menu.hidden) { closeMenu(); menuBtn.focus(); }
 });
@@ -1163,6 +1371,7 @@ function openMenu() { menu.hidden = false; menuBtn.setAttribute('aria-expanded',
 function closeMenu() { menu.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); }
 menuBtn.addEventListener('click', () => { if (menu.hidden) openMenu(); else closeMenu(); });
 dexBtn.addEventListener('click', () => { closeMenu(); openDex(); });
+$('rankBtn').addEventListener('click', () => { closeMenu(); openRank(); });
 dexClose.addEventListener('click', closeDex);
 dexScreen.addEventListener('click', (e) => { if (e.target === dexScreen) closeDex(); });
 switchBtn.addEventListener('click', () => { closeMenu(); save(); openStart(true); });
@@ -1177,7 +1386,9 @@ cancelBtn.addEventListener('click', closeConfirm);
 okResetBtn.addEventListener('click', () => {
   closeConfirm();
   clearWorld();
+  const rk = state.rank;
   Object.assign(state, freshState());
+  state.rank = freshRank(rk.id, rk.on);   // 랭킹 번호와 참여 여부는 그대로 (랭킹 기록은 줄지 않아요)
   buildWorld();
   render();
   save();
@@ -1207,6 +1418,8 @@ function startGame(name) {
   save();
   closeMenu();
   startScreen.hidden = true;
+  rankError = '';
+  setTimeout(rankSubmit, 3000);
 }
 startForm.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -1274,7 +1487,7 @@ async function pollAway() {
   }
   showSaveState();
   drainAway();
-  if (reloadWanted && !locked && awayBank === 0 && startScreen.hidden && confirmScreen.hidden) reloadForUpdate();
+  if (reloadWanted && !locked && awayBank === 0 && startScreen.hidden && confirmScreen.hidden && rankScreen.hidden) reloadForUpdate();
 }
 /* 자동 업데이트: 연출이 끝나고 받을 경험치도 다 넣은 뒤, 기록을 확실히 저장하고 새 버전으로 다시 열어요 */
 let myVer = '', reloadWanted = false;
