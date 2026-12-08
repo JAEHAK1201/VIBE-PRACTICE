@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>알 키우기</title>
+<title>독하닭 키우기</title>
 <!-- 픽셀 폰트: 인터넷이 연결돼 있으면 불러오고, 없으면 기기 기본 글꼴로 보여요 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
 <style>
-/* 레이아웃: 화면을 가득 채우는 게임 화면. 위쪽은 캐릭터가 돌아다니는 잔디밭, 아래쪽은 경험치 바 */
+/* 레이아웃: 시작 화면(닉네임 입력) 다음에 게임 화면이 나와요. 게임 화면은 캐릭터가 돌아다니는 잔디밭과 아래쪽 경험치 바예요 */
 :root {
   --bg: #1a1033;
   --bg-2: #241547;
@@ -57,6 +57,25 @@ body[data-level="4"] { --bar: var(--pink); }
 
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+/* 버튼 */
+.btn {
+  font: inherit;
+  font-size: 18px;
+  line-height: 1.2;
+  padding: 10px 16px;
+  border: 4px solid var(--line);
+  background: #4b2f8a;
+  color: var(--ink);
+  box-shadow: 4px 4px 0 var(--line);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--line); }
+.btn:focus-visible { outline: 3px dashed var(--yellow); outline-offset: 2px; }
+.btn.primary { flex: 1 1 100%; background: var(--yellow); color: var(--line); }
+.btn.danger { background: var(--pink); color: var(--line); }
+.btn.small { font-size: 16px; padding: 4px 12px; border-width: 3px; box-shadow: 3px 3px 0 var(--line); background: var(--cyan); color: var(--line); }
+
 /* 무대(하늘과 잔디밭) */
 .stage {
   --cs: clamp(34px, 6vmin, 54px);   /* 캐릭터 기본 크기 */
@@ -68,16 +87,17 @@ body[data-level="4"] { --bar: var(--pink); }
   border: 4px solid var(--line);
   box-shadow: 4px 4px 0 var(--line);
   background: linear-gradient(#4fb8ff 0 35%, #6cc8ff 35% 62%, #8dd8ff 62% 100%);
+  cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
 }
 .stage::after { content: ""; position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 2; }
 .stage.flash::after { animation: flash .45s step-end 1; }
-.sun { position: absolute; top: 16px; right: 20px; width: 28px; height: 28px; background: var(--yellow); box-shadow: 0 0 0 4px #ffe98a, 0 0 0 8px rgba(255, 233, 138, .45); }
+.sun { position: absolute; top: 64px; right: 20px; width: 28px; height: 28px; background: var(--yellow); box-shadow: 0 0 0 4px #ffe98a, 0 0 0 8px rgba(255, 233, 138, .45); }
 .cloud { position: absolute; width: 60px; height: 16px; background: #fff; }
 .cloud::before { content: ""; position: absolute; left: 12px; top: -12px; width: 32px; height: 12px; background: #fff; }
-.cloud.a { top: 40px; left: 8%; }
-.cloud.b { top: 78px; left: 58%; transform: scale(.75); }
+.cloud.a { top: 84px; left: 8%; }
+.cloud.b { top: 104px; left: 58%; transform: scale(.75); }
 .ground {
   position: absolute;
   left: 0;
@@ -94,6 +114,40 @@ body[data-level="4"] { --bar: var(--pink); }
 .hint { position: absolute; left: 0; right: 0; bottom: 10px; z-index: 1; margin: 0; padding: 0 8px; text-align: center; font-size: 18px; color: var(--line); pointer-events: none; animation: hint 1s step-end infinite; }
 .hint.off { visibility: hidden; }
 
+/* 게임 화면 위쪽: 닉네임과 메뉴 */
+.hud { position: absolute; top: 10px; left: 10px; right: 10px; z-index: 5; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
+.hud > * { pointer-events: auto; }
+.hud-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.who {
+  max-width: 55vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 4px 10px;
+  background: var(--yellow);
+  border: 3px solid var(--line);
+  box-shadow: 3px 3px 0 var(--line);
+  color: var(--line);
+  font-size: 16px;
+  line-height: 1.3;
+}
+.nosave { padding: 4px 8px; background: var(--pink); border: 3px solid var(--line); color: var(--line); font-size: 13px; line-height: 1.3; white-space: nowrap; }
+.menu {
+  position: absolute;
+  top: 52px;
+  right: 10px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(200px, calc(100% - 20px));
+  padding: 10px;
+  background: var(--panel);
+  border: 4px solid var(--line);
+  box-shadow: 4px 4px 0 var(--line);
+  cursor: default;
+}
+
 /* 캐릭터 */
 .field { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .ch { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
@@ -101,25 +155,8 @@ body[data-level="4"] { --bar: var(--pink); }
 .ch.celebrate .pos { animation: hop .6s step-end infinite; }
 .sh { position: absolute; left: 50%; bottom: 6px; translate: -50% 0; width: 72%; height: 6px; background: rgba(11, 6, 24, .3); }
 .body { position: relative; }
-.pet {
-  display: block;
-  margin: 0;
-  padding: 10px 8px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: var(--cs);
-  line-height: 1;
-  cursor: pointer;
-  pointer-events: auto;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  touch-action: manipulation;
-}
+.pet { display: block; padding: 10px 8px; font-size: var(--cs); line-height: 1; pointer-events: none; user-select: none; -webkit-user-select: none; }
 .ch.me .pet { font-size: calc(var(--cs) * 1.3); }
-.pet:focus-visible { outline: 3px dashed var(--yellow); outline-offset: 2px; }
 .pet.shake { animation: shake .32s step-end 1; }
 .pet.evolve { animation: evolve .6s step-end 1; }
 .mark {
@@ -150,7 +187,7 @@ body[data-level="4"] { --bar: var(--pink); }
 }
 
 /* 레벨업 메시지와 효과 */
-.banner { position: absolute; left: 0; right: 0; top: 12%; z-index: 3; display: flex; justify-content: center; pointer-events: none; padding: 0 8px; }
+.banner { position: absolute; left: 0; right: 0; top: max(56px, 12%); z-index: 3; display: flex; justify-content: center; pointer-events: none; padding: 0 8px; }
 .banner[hidden] { display: none; }
 .banner-in { text-align: center; }
 .banner-in.in { animation: pop .5s step-end 1; }
@@ -211,6 +248,57 @@ body[data-level="4"] { --bar: var(--pink); }
 .fill { height: 100%; width: 0; background: var(--bar); transition: width .16s steps(4); }
 .fill.max { background: repeating-linear-gradient(90deg, var(--yellow) 0 14px, var(--pink) 14px 28px); }
 
+/* 시작 화면과 확인 창 */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  overflow: auto;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+.overlay.start {
+  background-color: var(--bg);
+  background-image: conic-gradient(var(--bg-2) 25%, transparent 0 50%, var(--bg-2) 0 75%, transparent 0);
+  background-size: 32px 32px;
+}
+.overlay.dialog { z-index: 60; background: rgba(11, 6, 24, .72); }
+.start-box, .confirm-box { margin: auto; width: min(420px, 100%); box-sizing: border-box; }
+.title {
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(34px, 11vw, 52px);
+  line-height: 1.15;
+  color: var(--yellow);
+  text-shadow: 3px 0 var(--line), -3px 0 var(--line), 0 3px var(--line), 0 -3px var(--line), 5px 5px 0 var(--pink);
+}
+.evo { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 16px 0 22px; font-size: 30px; line-height: 1; }
+.evo b { font-weight: normal; font-size: 18px; color: #cdbfee; }
+.lead { margin: 0; font-size: 18px; line-height: 1.5; }
+.field-label { display: block; margin-top: 14px; font-size: 16px; color: var(--yellow); }
+.nick {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  background: var(--line);
+  border: 4px solid #6a47b8;
+  border-radius: 0;
+  color: var(--ink);
+  font: inherit;
+  font-size: 20px;
+}
+.nick::placeholder { color: #9d8bc9; }
+.nick:focus { outline: 3px dashed var(--yellow); outline-offset: 2px; border-color: var(--yellow); }
+.msg { min-height: 1.4em; margin: 8px 0 0; color: #ff9bb8; font-size: 16px; }
+.btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.btns .btn:not(.primary) { flex: 1 1 auto; }
+.note { margin: 14px 0 0; font-size: 14px; line-height: 1.5; color: #cdbfee; }
+.confirm-box h2 { margin: 0 0 8px; font-size: 22px; color: var(--yellow); }
+.confirm-box p { margin: 0 0 12px; font-size: 17px; line-height: 1.5; }
+
 @keyframes hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
 @keyframes mark { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 @keyframes shake {
@@ -258,13 +346,24 @@ body[data-level="4"] { --bar: var(--pink); }
     <i class="fl" style="left: 88%; top: 82%; --c: #ffffff"></i>
     <i class="fl" style="left: 94%; top: 30%; --c: #3ddcff"></i>
   </div>
-  <p class="hint" id="hint">▼ 알을 클릭하면 +1, 키보드는 3번에 +1!</p>
+  <p class="hint" id="hint">▼ 화면 아무 곳이나 클릭하면 +1, 키보드는 3번에 +1!</p>
   <div class="field" id="field"></div>
   <div class="banner" id="banner" hidden aria-hidden="true">
     <div class="banner-in" id="bannerIn">
       <div class="banner-title" id="bannerTitle">LEVEL UP!</div>
       <div class="banner-sub" id="bannerSub"></div>
     </div>
+  </div>
+  <div class="hud">
+    <div class="hud-left">
+      <span class="who" id="who"></span>
+      <span class="nosave" id="nosave" hidden title="이 브라우저에서는 기록을 저장할 수 없어요">저장 안 됨</span>
+    </div>
+    <button class="btn small noxp" id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false">메뉴</button>
+  </div>
+  <div class="menu noxp" id="menu" hidden>
+    <button class="btn" id="switchBtn" type="button">닉네임 바꾸기</button>
+    <button class="btn" id="resetBtn" type="button">처음부터 다시</button>
   </div>
 </main>
 <p class="sr" id="live" aria-live="polite"></p>
@@ -273,6 +372,38 @@ body[data-level="4"] { --bar: var(--pink); }
   <div class="xp-row"><span class="label">EXP</span><span class="pips" id="pips" aria-hidden="true" title="키보드 3번 = 경험치 +1"><i></i><i></i><i></i></span><span class="xp-text" id="xpText">0 / 30</span></div>
   <div class="bar" id="bar" role="progressbar" aria-label="경험치" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0"><div class="fill" id="fill"></div></div>
 </section>
+
+<!-- 시작 화면: 제목과 닉네임 입력 -->
+<div class="overlay start noxp" id="startScreen" role="dialog" aria-modal="true" aria-labelledby="gameTitle" hidden>
+  <div class="start-box">
+    <h1 class="title" id="gameTitle">독하닭 키우기</h1>
+    <div class="evo" aria-hidden="true"><span>🥚</span><b>→</b><span>🐣</span><b>→</b><span>🐥</span><b>→</b><span>🐔</span></div>
+    <form class="panel" id="startForm" autocomplete="off">
+      <p class="lead" id="lead">닉네임을 입력하고 시작하세요.</p>
+      <label class="field-label" for="nick">닉네임</label>
+      <input class="nick" id="nick" name="nick" type="text" maxlength="8" placeholder="닉네임 (8자 이내)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <p class="msg" id="msg" aria-live="polite"></p>
+      <div class="btns">
+        <button class="btn primary" type="submit">시작!</button>
+        <button class="btn" type="button" id="skipBtn">건너뛰기</button>
+        <button class="btn" type="button" id="backBtn" hidden>돌아가기</button>
+      </div>
+      <p class="note">같은 닉네임으로 들어오면 이어서 할 수 있어요. 닉네임과 기록은 이 기기의 브라우저 안에만 저장돼요.</p>
+    </form>
+  </div>
+</div>
+
+<!-- 처음부터 다시: 확인 창 -->
+<div class="overlay dialog noxp" id="confirmScreen" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
+  <div class="panel confirm-box">
+    <h2 id="confirmTitle">처음부터 다시 할까요?</h2>
+    <p><span id="confirmName"></span>님의 기록(레벨, 경험치, 키운 닭)이 모두 지워지고 새 알부터 시작해요. 되돌릴 수 없어요.</p>
+    <div class="btns">
+      <button class="btn" type="button" id="cancelBtn">취소</button>
+      <button class="btn danger" type="button" id="okResetBtn">처음부터 다시</button>
+    </div>
+  </div>
+</div>
 
 <script>
 /* ===== 게임 규칙: 여기 숫자를 바꾸면 난이도가 바뀌어요 ===== */
@@ -303,6 +434,31 @@ function hatchNext(s) {                 // 큰 닭이 되면 새 알에서 다�
   s.xp = 0;
   s.tap = 0;
 }
+
+/* 저장할 값 4개(레벨, 경험치, 키보드 횟수, 키운 닭 수).
+   큰 닭 연출 중에 저장돼도 "이미 알을 낳은 상태"로 저장해서, 다시 열었을 때 알이 두 개가 되지 않아요 */
+function snapshotOf(s) {
+  const c = { level: s.level, xp: s.xp, tap: s.tap, coop: s.coop };
+  if (c.level >= 4) hatchNext(c);
+  return c;
+}
+/* 불러오기: 이상한 값은 고치고, 아직 알을 낳지 않은 큰 닭(레벨 4)이면 딱 한 번만 알을 낳게 해요 */
+function normalizeSaved(d) {
+  if (!d || typeof d !== 'object' || d.v !== 1) return null;
+  const toInt = (v, min, max) => {
+    const n = Math.floor(Number(v));
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min;
+  };
+  const s = {
+    level: toInt(d.level, 1, 4),
+    xp: toInt(d.xp, 0, 9999),
+    tap: toInt(d.tap, 0, KEYS_PER_XP - 1),
+    coop: toInt(d.coop, 0, 99999)
+  };
+  if (s.level >= 4) hatchNext(s);
+  else s.xp = Math.min(s.xp, NEED[s.level] - 1);
+  return s;
+}
 /* ===== 규칙 끝 ===== */
 
 const STAGES = {
@@ -313,6 +469,10 @@ const STAGES = {
 };
 const MSG = { 2: '병아리로 진화했다!', 3: '중간 닭으로 진화했다!', 4: '큰 닭으로 진화했다!' };
 const COLORS = ['#ffd23f', '#ff5c8a', '#3ddcff', '#5be37d', '#ff9f1c', '#ffffff'];
+const MAX_NPC = 100;                    // 화면에 한꺼번에 보이는 닭의 최대 수 (기록은 계속 쌓여요)
+const MAX_NAME = 8;
+const LAST_KEY = 'dhg:last';            // 마지막으로 쓴 닉네임
+const SAVE_PREFIX = 'dhg:save:';        // 닉네임별 저장 칸
 
 const $ = (id) => document.getElementById(id);
 const stage = $('stage'), field = $('field'), ground = $('ground');
@@ -320,17 +480,50 @@ const hint = $('hint'), pips = document.querySelectorAll('#pips i');
 const xpText = $('xpText'), bar = $('bar'), fill = $('fill');
 const banner = $('banner'), bannerIn = $('bannerIn'), bannerTitle = $('bannerTitle'), bannerSub = $('bannerSub');
 const live = $('live');
+const whoEl = $('who'), nosaveEl = $('nosave');
+const menuBtn = $('menuBtn'), menu = $('menu'), switchBtn = $('switchBtn'), resetBtn = $('resetBtn');
+const startScreen = $('startScreen'), startForm = $('startForm'), nick = $('nick'), msgEl = $('msg'), leadEl = $('lead');
+const skipBtn = $('skipBtn'), backBtn = $('backBtn');
+const confirmScreen = $('confirmScreen'), confirmName = $('confirmName'), cancelBtn = $('cancelBtn'), okResetBtn = $('okResetBtn');
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const state = { level: 1, xp: 0, tap: 0, coop: 0 };  // coop = 지금까지 키운 큰 닭 수
+let player = '';                                      // 지금 닉네임
+let started = false;                                  // 게임이 시작됐는지
 let locked = false;                                   // 큰 닭 연출 중에는 잠깐 입력을 막아요
-let bannerTimer = 0;
+let bannerTimer = 0, hatchTimer = 0;
 let minX = 30, maxX = 300, minY = 150, maxY = 230;    // 캐릭터가 걸어 다닐 수 있는 범위
 const chars = [];
 let me = null;                                        // 지금 키우는 캐릭터
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/* ---------- 저장소: 브라우저 안에 저장해요 (막힌 환경에서도 게임은 계속 돼요) ---------- */
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { /* 무시 */ } }
+let storageOk = lsSet('dhg:probe', '1');
+lsDel('dhg:probe');
+nosaveEl.hidden = storageOk;
+
+function cleanName(s) {
+  s = String(s).normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim();
+  return Array.from(s).slice(0, MAX_NAME).join('');
+}
+function profileKey(name) { return SAVE_PREFIX + name.normalize('NFC').toLowerCase(); }
+function save() {
+  if (!started) return;
+  const d = Object.assign({ v: 1 }, snapshotOf(state));
+  if (!lsSet(profileKey(player), JSON.stringify(d))) { storageOk = false; nosaveEl.hidden = false; }
+}
+function loadState(key) {
+  const raw = lsGet(key);
+  if (!raw) return null;
+  try { return normalizeSaved(JSON.parse(raw)); } catch (e) { return null; }
+}
+window.addEventListener('pagehide', save);
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
 function restart(el, cls) {
   el.classList.remove(cls);
@@ -343,7 +536,7 @@ function playAnim(c, cls) {
   c.pet.classList.add(cls);
 }
 
-/* 캐릭터는 잔디밭을 걸어 다녀요. 화면 아래쪽에 있을수록 가까워서 조금 더 커 보여요. */
+/* ---------- 캐릭터: 잔디밭을 걸어 다녀요. 화면 아래쪽에 있을수록 가까워서 조금 더 커 보여요 ---------- */
 function pickTarget(c) {
   c.tx = clamp(c.x + rand(-140, 140), minX, maxX);
   c.ty = clamp(c.y + rand(-50, 50), minY, maxY);
@@ -405,8 +598,7 @@ function makeChar(level, kind, at) {
   sh.className = 'sh';
   const body = document.createElement('div');
   body.className = 'body';
-  const pet = document.createElement('button');
-  pet.type = 'button';
+  const pet = document.createElement('div');
   pet.className = 'pet';
   const face = document.createElement('span');
   face.textContent = STAGES[level].emoji;
@@ -416,6 +608,7 @@ function makeChar(level, kind, at) {
   pos.appendChild(body);
   let mark = null, tag = null;
   if (kind === 'me') {
+    pet.setAttribute('role', 'img');
     mark = document.createElement('span');
     mark.className = 'mark';
     mark.textContent = '▼';
@@ -426,7 +619,7 @@ function makeChar(level, kind, at) {
     tag.setAttribute('aria-hidden', 'true');
     pos.appendChild(tag);
   } else {
-    pet.tabIndex = -1;
+    pet.setAttribute('aria-hidden', 'true');
   }
   el.appendChild(pos);
   field.appendChild(el);
@@ -434,10 +627,10 @@ function makeChar(level, kind, at) {
     el, pos, body, pet, face, mark, tag, kind,
     x: at ? at.x : rand(minX, maxX),
     y: at ? at.y : rand(minY, maxY),
-    tx: 0, ty: 0, v: 30, pause: rand(0.2, 1.2), flip: false, phase: rand(0, 6.28)
+    tx: 0, ty: 0, v: kind === 'me' ? 30 : rand(38, 60),
+    pause: rand(0.2, 1.2), flip: false, phase: rand(0, 6.28)
   };
   pet.addEventListener('animationend', () => pet.classList.remove('shake', 'evolve'));
-  pet.addEventListener('click', (e) => onChar(c, e));
   pickTarget(c);
   chars.push(c);
   place(c, false, 0);
@@ -452,15 +645,38 @@ function graduate() {
   c.el.classList.add('npc');
   if (c.mark) { c.mark.remove(); c.mark = null; }
   if (c.tag) { c.tag.remove(); c.tag = null; }
-  c.pet.tabIndex = -1;
-  c.pet.setAttribute('aria-label', '큰 닭. 누르면 꼬꼬!');
+  c.pet.removeAttribute('role');
+  c.pet.removeAttribute('aria-label');
+  c.pet.setAttribute('aria-hidden', 'true');
   c.v = rand(38, 60);
   c.pause = 0;
   pickTarget(c);
   me = makeChar(1, 'me');
+  const npcs = chars.filter((x) => x.kind === 'npc');
+  if (npcs.length > MAX_NPC) {          // 너무 많아지면 가장 오래된 닭을 화면에서만 치워요
+    npcs[0].el.remove();
+    chars.splice(chars.indexOf(npcs[0]), 1);
+  }
 }
 
-/* 화면 갱신: 상태(state)를 보고 이름표, 경험치 바, 안내 문구를 다시 그려요 */
+/* ---------- 월드 만들기/지우기 ---------- */
+function clearWorld() {
+  clearTimeout(hatchTimer);
+  clearTimeout(bannerTimer);
+  locked = false;
+  banner.hidden = true;
+  for (const c of chars) c.el.remove();
+  chars.length = 0;
+  me = null;
+}
+function buildWorld() {
+  measure();
+  const n = Math.min(state.coop, MAX_NPC);
+  for (let i = 0; i < n; i++) makeChar(4, 'npc');
+  me = makeChar(state.level, 'me', { x: (minX + maxX) / 2, y: (minY + maxY) / 2 });
+}
+
+/* ---------- 화면 갱신: 상태(state)를 보고 이름표, 경험치 바, 안내 문구를 다시 그려요 ---------- */
 function render() {
   const st = STAGES[state.level];
   const maxed = state.level >= 4;
@@ -468,7 +684,7 @@ function render() {
   me.face.textContent = st.emoji;
   me.tag.textContent = 'LV.' + state.level + ' ' + st.name;
   pips.forEach((p, i) => p.classList.toggle('on', !maxed && i < state.tap));
-  me.pet.setAttribute('aria-label', st.name + ', 레벨 ' + state.level + (maxed ? '' : '. 누르면 경험치 +1'));
+  me.pet.setAttribute('aria-label', st.name + ', 레벨 ' + state.level);
   me.v = 24 + state.level * 5;
 
   if (maxed) {
@@ -488,14 +704,20 @@ function render() {
   hint.classList.toggle('off', !(state.level === 1 && state.xp === 0 && state.tap === 0 && state.coop === 0));
 }
 
-function spawnFloat(e, text) {
+/* ---------- 효과 ---------- */
+function anchor() {
+  const p = me.pet.getBoundingClientRect();
+  return { x: p.left + p.width / 2, y: p.top + p.height / 3 };
+}
+function clickPoint(e) {                // 무대 안을 눌렀으면 그 자리, 아니면 캐릭터 머리 위에 "+1"을 띄워요
   const s = stage.getBoundingClientRect();
-  let x = e.clientX, y = e.clientY;
-  if (!x && !y) {
-    const p = e.currentTarget.getBoundingClientRect();
-    x = p.left + p.width / 2;
-    y = p.top + p.height / 3;
+  if (e.clientX > s.left && e.clientX < s.right && e.clientY > s.top && e.clientY < s.bottom) {
+    return { x: e.clientX, y: e.clientY };
   }
+  return anchor();
+}
+function spawnFloat(x, y, text) {
+  const s = stage.getBoundingClientRect();
   const el = document.createElement('span');
   el.className = 'float';
   el.textContent = text;
@@ -504,7 +726,6 @@ function spawnFloat(e, text) {
   stage.appendChild(el);
   setTimeout(() => el.remove(), 750);
 }
-
 function sparkle(n) {
   const s = stage.getBoundingClientRect();
   const p = me.pet.getBoundingClientRect();
@@ -525,7 +746,6 @@ function sparkle(n) {
   }
   restart(stage, 'flash');
 }
-
 function showBanner(title, sub, ms) {
   clearTimeout(bannerTimer);
   bannerTitle.textContent = title;
@@ -537,6 +757,7 @@ function showBanner(title, sub, ms) {
   bannerTimer = setTimeout(() => { banner.hidden = true; }, ms);
 }
 
+/* ---------- 레벨업 ---------- */
 function onLevelUp(level) {
   playAnim(me, 'evolve');
   sparkle(level === 4 ? 28 : 18);
@@ -545,54 +766,131 @@ function onLevelUp(level) {
     locked = true;
     me.pause = 999;
     me.el.classList.add('celebrate');
-    setTimeout(() => {
+    save();                             // 이 순간 이미 "알을 낳은 상태"로 저장돼요
+    hatchTimer = setTimeout(() => {
       hatchNext(state);
       locked = false;
       graduate();
       render();
+      save();
       sparkle(10);
       showBanner('NEW EGG!', '새 알이 나타났다!', 1600);
     }, 2400);
   }
 }
 
-/* 캐릭터를 클릭(터치)했을 때 */
-function onChar(c, e) {
-  if (c.kind !== 'me') {                // 다 큰 닭: 인사만 해요
-    playAnim(c, 'shake');
-    spawnFloat(e, '꼬꼬!');
-    c.pause = Math.max(c.pause, 0.8);
-    return;
-  }
-  if (locked) { playAnim(c, 'shake'); return; }
-  const r = clickOnce(state);
-  c.pause = Math.max(c.pause, 0.9);     // 누르는 동안 잠깐 멈춰요
-  render();
-  spawnFloat(e, '+1');
-  if (r.type === 'levelup') onLevelUp(r.level);
-  else playAnim(c, 'shake');
+/* ---------- 입력: 클릭/터치는 화면 어디든 경험치 1, 키보드는 3번에 1 ---------- */
+function inputBlocked() {               // 시작 화면이나 확인 창이 떠 있으면 경험치를 세지 않아요
+  return !started || !startScreen.hidden || !confirmScreen.hidden;
 }
+function addClick(e) {
+  if (locked) { playAnim(me, 'shake'); return; }
+  const r = clickOnce(state);
+  save();
+  render();
+  const p = clickPoint(e);
+  spawnFloat(p.x, p.y, '+1');
+  if (r.type === 'levelup') onLevelUp(r.level);
+  else playAnim(me, 'shake');
+}
+document.addEventListener('click', (e) => {
+  if (inputBlocked()) return;
+  const t = e.target;
+  if (t instanceof Element && t.closest('.noxp')) return;   // 버튼과 창은 경험치로 세지 않아요
+  if (!menu.hidden) { closeMenu(); return; }                // 메뉴가 열려 있을 때 바깥을 누르면 메뉴만 닫혀요
+  addClick(e);
+});
 
-/* 키보드 입력: 화면 어디서든 타이핑하면 세고, 3번째마다 경험치 1이 올라요.
-   글자 자체가 아니라 물리 키(e.code)를 보기 때문에 한글 입력 상태에서도 똑같이 세어져요. */
+/* 키보드: 글자 자체가 아니라 물리 키(e.code)를 보기 때문에 한글 입력 상태에서도 똑같이 세어져요 */
 const TYPING = /^(Key[A-Z]|Digit\d|Numpad.+|Space|Backspace|Enter|Minus|Equal|Bracket(Left|Right)|Backslash|Semicolon|Quote|Comma|Period|Slash|Backquote)$/;
 document.addEventListener('keydown', (e) => {
-  if (locked || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !TYPING.test(e.code)) return;
-  if ((e.code === 'Enter' || e.code === 'Space') && e.target instanceof HTMLButtonElement) return;  // 버튼의 엔터/스페이스는 클릭으로 세어져요
+  if (inputBlocked() || locked || !menu.hidden) return;
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !TYPING.test(e.code)) return;
+  const t = e.target;
+  if (t instanceof Element && t.closest('input, textarea, select, button, .noxp')) return;
   const r = keyOnce(state);
+  save();
   render();
-  if (r.type !== 'tap') spawnFloat({ currentTarget: me.pet }, '+1');
+  if (r.type !== 'tap') { const p = anchor(); spawnFloat(p.x, p.y, '+1'); }
   if (r.type === 'levelup') onLevelUp(r.level);
   else playAnim(me, 'shake');
 });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (!confirmScreen.hidden) closeConfirm();
+  else if (!startScreen.hidden && !backBtn.hidden) backBtn.click();
+  else if (!menu.hidden) { closeMenu(); menuBtn.focus(); }
+});
 
-/* 시작 */
-measure();
-me = makeChar(1, 'me', { x: (minX + maxX) / 2, y: (minY + maxY) / 2 });
-render();
+/* ---------- 메뉴 ---------- */
+function openMenu() { menu.hidden = false; menuBtn.setAttribute('aria-expanded', 'true'); }
+function closeMenu() { menu.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); }
+menuBtn.addEventListener('click', () => { if (menu.hidden) openMenu(); else closeMenu(); });
+switchBtn.addEventListener('click', () => { closeMenu(); save(); openStart(true); });
+resetBtn.addEventListener('click', () => {
+  closeMenu();
+  confirmName.textContent = player;
+  confirmScreen.hidden = false;
+  cancelBtn.focus();
+});
+function closeConfirm() { confirmScreen.hidden = true; }
+cancelBtn.addEventListener('click', closeConfirm);
+okResetBtn.addEventListener('click', () => {
+  closeConfirm();
+  clearWorld();
+  Object.assign(state, { level: 1, xp: 0, tap: 0, coop: 0 });
+  buildWorld();
+  render();
+  save();
+});
+
+/* ---------- 시작 화면 ---------- */
+function openStart(switching) {
+  leadEl.textContent = switching
+    ? '다른 사람이 하려면 새 닉네임을 입력하세요. 같은 닉네임이면 이어서 할 수 있어요.'
+    : '닉네임을 입력하고 시작하세요.';
+  backBtn.hidden = !switching;
+  nick.value = switching ? player : '';
+  msgEl.textContent = '';
+  startScreen.hidden = false;
+  if (window.matchMedia('(pointer: fine)').matches) { nick.focus(); nick.select(); }
+}
+function startGame(name) {
+  clearWorld();
+  player = name;
+  Object.assign(state, loadState(profileKey(name)) || { level: 1, xp: 0, tap: 0, coop: 0 });
+  started = true;
+  lsSet(LAST_KEY, name);
+  whoEl.textContent = name;
+  whoEl.title = name;
+  buildWorld();
+  render();
+  save();
+  closeMenu();
+  startScreen.hidden = true;
+}
+startForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = cleanName(nick.value);
+  if (!name) {
+    msgEl.textContent = '닉네임을 입력하거나 건너뛰기를 눌러 주세요.';
+    nick.focus();
+    return;
+  }
+  startGame(name);
+});
+skipBtn.addEventListener('click', () => startGame('손님'));
+backBtn.addEventListener('click', () => { startScreen.hidden = true; });
+nick.addEventListener('input', () => { msgEl.textContent = ''; });
+nick.addEventListener('focus', () => { setTimeout(() => nick.scrollIntoView({ block: 'center' }), 300); });
+
+/* ---------- 시작 ---------- */
 if ('ResizeObserver' in window) new ResizeObserver(measure).observe(field);
 else window.addEventListener('resize', measure);
 if (!REDUCED) requestAnimationFrame(tick);
+const lastName = cleanName(lsGet(LAST_KEY) || '');
+if (lastName) startGame(lastName);      // 전에 쓰던 닉네임이 있으면 바로 이어서 시작
+else openStart(false);                  // 처음이면 시작 화면
 </script>
 </body>
 </html>
