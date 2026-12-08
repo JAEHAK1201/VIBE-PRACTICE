@@ -132,6 +132,29 @@ body[data-level="5"] { --bar: var(--yellow); }
   font-size: 16px;
   line-height: 1.3;
 }
+.hud-right { display: flex; align-items: flex-start; gap: 6px; }
+/* 마당 레벨별 수 */
+.yard { display: flex; background: var(--panel); border: 3px solid var(--line); box-shadow: 3px 3px 0 var(--line); cursor: default; }
+.yard span { display: flex; flex-direction: column; align-items: center; min-width: 28px; padding: 2px 3px; line-height: 1.1; }
+.yard span + span { border-left: 2px solid var(--line); }
+.yard b { font-family: var(--font-display); font-weight: normal; font-size: 7px; color: #cdbfee; }
+.yard i { font-style: normal; font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.yard i.has { color: var(--yellow); }
+/* 새로 찾은 게 있으면 메뉴/도감 버튼에 빨간 점 */
+.has-new { position: relative; }
+.has-new::after { content: ""; position: absolute; top: -6px; right: -6px; width: 10px; height: 10px; background: var(--pink); border: 2px solid var(--line); animation: hint 1s step-end infinite; }
+/* 도감 창 */
+.dex-box { margin: auto; width: min(560px, 100%); box-sizing: border-box; }
+.dex-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.dex-head h2 { margin: 0; font-size: 22px; color: var(--yellow); }
+.dex-sub { margin: 14px 0 8px; font-size: 16px; font-weight: normal; color: #cdbfee; }
+.dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.dex-card { display: flex; flex-direction: column; align-items: center; padding: 6px 4px 8px; background: #8dd8ff; border: 3px solid var(--line); color: var(--line); text-align: center; }
+.dex-card .pet { --cs: 40px; font-size: 40px; padding: 18px 14px 6px; }
+.dex-card .nm { font-size: 13px; line-height: 1.25; min-height: 2.5em; display: flex; align-items: center; }
+.dex-card.locked { background: #3a2a66; color: #9d8bc9; }
+.dex-card.locked .fbox { filter: brightness(0); }
+.dex-card.fresh { animation: blink .4s step-end 6; outline: 3px solid var(--yellow); }
 .nosave { padding: 4px 8px; background: var(--pink); border: 3px solid var(--line); color: var(--line); font-size: 13px; line-height: 1.3; white-space: nowrap; }
 .menu {
   position: absolute;
@@ -170,34 +193,34 @@ body[data-level="5"] { --bar: var(--yellow); }
 .pet.rare .face { filter: hue-rotate(180deg) saturate(1.4); }
 .pet[data-type="ninja"] .face { filter: grayscale(1) brightness(.42) contrast(1.3); }
 .pet[data-type="gold"] .face { filter: sepia(1) saturate(6) hue-rotate(-12deg) brightness(1.05) drop-shadow(0 0 .08em #ffd23f); }
-/* 닌자닭: 빨간 머리띠 */
-.a-band { left: 22%; top: 40%; width: 52%; height: 10%; background: #e8343c; outline: 2px solid var(--line); }
-.a-tail { left: 72%; top: 42%; width: 24%; height: 7%; background: #e8343c; outline: 2px solid var(--line); transform: rotate(28deg); transform-origin: left center; }
-/* 희귀 닌자닭은 파란 머리띠, 희귀 황금 닭은 백금색 */
+/* 닌자닭: 눈을 가리는 빨간 복면 띠 (서 있는 닭 🐓 기준 위치) */
+.a-band { left: 13%; top: 21%; width: 30%; height: 10%; background: #e8343c; outline: 2px solid var(--line); }
+.a-tail { left: 41%; top: 23%; width: 18%; height: 7%; background: #e8343c; outline: 2px solid var(--line); transform: rotate(30deg); transform-origin: left center; }
+/* 희귀 닌자닭은 파란 띠, 희귀 황금 닭은 백금색 */
 .pet.rare .a-band, .pet.rare .a-tail { background: var(--cyan); }
 .pet.rare[data-type="gold"] .face { filter: grayscale(1) brightness(1.25) drop-shadow(0 0 .08em #3ddcff); }
-/* 슈퍼닭: 빨간 망토와 S 배지 */
-.a-cape { left: 40%; top: 30%; width: 60%; height: 68%; background: #e8343c; border: 2px solid var(--line); clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%); z-index: -1; }
-.a-badge { left: 38%; top: 50%; width: 24%; height: 24%; display: flex !important; align-items: center; justify-content: center; background: var(--yellow); border: 2px solid #e8343c; color: #e8343c; font-family: Arial, sans-serif; font-weight: bold; font-size: .17em; }
+/* 슈퍼닭: 등 뒤 빨간 망토와 가슴의 S 배지 */
+.a-cape { left: 40%; top: 26%; width: 50%; height: 66%; background: #e8343c; border: 2px solid var(--line); clip-path: polygon(10% 0, 70% 0, 100% 100%, 0 100%); z-index: -1; }
+.a-badge { left: 27%; top: 44%; width: 16%; height: 22%; display: flex !important; align-items: center; justify-content: center; background: var(--yellow); border: 2px solid #e8343c; color: #e8343c; font-family: Arial, sans-serif; font-weight: bold; font-size: .17em; }
 .body.flip .a-badge { transform: scaleX(-1); }
-/* 검사닭: 검 */
-.a-sword { left: 66%; top: 26%; font-size: .55em; transform: rotate(-20deg); }
-/* 마법사닭: 고깔모자와 지팡이 */
-.a-hat { left: 22%; top: -32%; width: 44%; height: 52%; background: #6a3fd1; border-bottom: 4px solid var(--yellow); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-.a-hatstar { left: 37%; top: -4%; font-size: .2em; }
-.a-wand { left: 70%; top: 28%; font-size: .45em; }
+/* 검사닭: 앞으로 든 검 */
+.a-sword { left: -14%; top: 34%; font-size: .5em; transform: rotate(-60deg); }
+/* 마법사닭: 머리 위 고깔모자와 지팡이 */
+.a-hat { left: 14%; top: -42%; width: 28%; height: 54%; background: #6a3fd1; border-bottom: 4px solid var(--yellow); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.a-hatstar { left: 22.5%; top: -10%; font-size: .18em; }
+.a-wand { left: -10%; top: 40%; font-size: .42em; transform: scaleX(-1); }
 /* 황금 닭: 반짝반짝 */
-.a-shine { left: 72%; top: -12%; font-size: .4em; }
-.a-shine2 { left: -12%; top: 50%; font-size: .28em; }
+.a-shine { left: 74%; top: -14%; font-size: .38em; }
+.a-shine2 { left: -10%; top: 46%; font-size: .26em; }
 /* 프라닭: 실크햇과 돈주머니 */
-.a-tophat { left: 32%; top: -22%; font-size: .46em; }
-.a-money { left: 70%; top: 52%; font-size: .45em; }
-/* 힘들닭: 링거 */
-.a-pole { left: 104%; top: -12%; width: 4%; height: 112%; background: #b8c2cc; outline: 2px solid var(--line); }
-.a-bag { left: 92%; top: -14%; width: 26%; height: 30%; background: #d6f0ff; border: 2px solid var(--line); border-radius: 2px; }
-.a-tube { left: 50%; top: 16%; width: 54%; height: 3%; background: #d6f0ff; outline: 1px solid var(--line); transform: rotate(-45deg); transform-origin: right center; }
-.a-aid { left: 18%; top: 22%; font-size: .26em; }
-.a-sweat { left: -6%; top: -4%; font-size: .3em; }
+.a-tophat { left: 15%; top: -30%; font-size: .36em; }
+.a-money { left: 72%; top: 52%; font-size: .42em; }
+/* 힘들닭: 링거 폴대, 반창고, 땀 */
+.a-pole { left: 98%; top: -14%; width: 3%; height: 112%; background: #b8c2cc; outline: 2px solid var(--line); }
+.a-bag { left: 89%; top: -16%; width: 20%; height: 30%; background: #d6f0ff; border: 2px solid var(--line); border-radius: 2px; }
+.a-tube { left: 46%; top: 14%; width: 52%; height: 3%; background: #d6f0ff; outline: 1px solid var(--line); transform: rotate(-35deg); transform-origin: right center; }
+.a-aid { left: 22%; top: 8%; font-size: .22em; }
+.a-sweat { left: 2%; top: -14%; font-size: .26em; }
 .mark {
   position: absolute;
   left: 50%;
@@ -398,9 +421,15 @@ body[data-level="5"] { --bar: var(--yellow); }
       <span class="who" id="who"></span>
       <span class="nosave" id="nosave" hidden title="이 브라우저에서는 기록을 저장할 수 없어요">저장 안 됨</span>
     </div>
-    <button class="btn small noxp" id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false">메뉴</button>
+    <div class="hud-right">
+      <div class="yard noxp" id="yard" title="지금 마당에 있는 레벨별 닭 수">
+        <span><b>LV1</b><i id="cnt1">0</i></span><span><b>LV2</b><i id="cnt2">0</i></span><span><b>LV3</b><i id="cnt3">0</i></span><span><b>LV4</b><i id="cnt4">0</i></span><span><b>LV5</b><i id="cnt5">0</i></span>
+      </div>
+      <button class="btn small noxp" id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false">메뉴</button>
+    </div>
   </div>
   <div class="menu noxp" id="menu" hidden>
+    <button class="btn" id="dexBtn" type="button">도감 <span id="dexCount"></span></button>
     <button class="btn" id="switchBtn" type="button">닉네임 바꾸기</button>
     <button class="btn" id="resetBtn" type="button">처음부터 다시</button>
   </div>
@@ -416,7 +445,7 @@ body[data-level="5"] { --bar: var(--yellow); }
 <div class="overlay start noxp" id="startScreen" role="dialog" aria-modal="true" aria-labelledby="gameTitle" hidden>
   <div class="start-box">
     <h1 class="title" id="gameTitle">독하닭 키우기</h1>
-    <div class="evo" aria-hidden="true"><span>🥚</span><b>→</b><span>🐣</span><b>→</b><span>🐥</span><b>→</b><span>🐔</span><b>→</b><span>❓</span></div>
+    <div class="evo" aria-hidden="true"><span>🥚</span><b>→</b><span>🐣</span><b>→</b><span>🐥</span><b>→</b><span>🐓</span><b>→</b><span>❓</span></div>
     <form class="panel" id="startForm" autocomplete="off">
       <p class="lead" id="lead">닉네임을 입력하고 시작하세요.</p>
       <label class="field-label" for="nick">닉네임</label>
@@ -429,6 +458,21 @@ body[data-level="5"] { --bar: var(--yellow); }
       </div>
       <p class="note">같은 닉네임으로 들어오면 이어서 할 수 있어요. 닉네임과 기록은 이 기기의 브라우저 안에만 저장돼요.</p>
     </form>
+  </div>
+</div>
+
+<!-- 도감 -->
+<div class="overlay dialog noxp" id="dexScreen" role="dialog" aria-modal="true" aria-labelledby="dexTitle" hidden>
+  <div class="panel dex-box">
+    <div class="dex-head">
+      <h2 id="dexTitle">도감 <span id="dexTotal"></span></h2>
+      <button class="btn small" type="button" id="dexClose">닫기</button>
+    </div>
+    <h3 class="dex-sub">성장 단계</h3>
+    <div class="dex-grid" id="dexGrowth"></div>
+    <h3 class="dex-sub">레벨 5 닭</h3>
+    <div class="dex-grid" id="dexSpecial"></div>
+    <p class="note">까만 칸은 아직 못 찾은 닭이에요. 희귀 색은 병아리가 될 때 1/5 확률로 나오고, 레벨 5 닭은 1/3 확률로 알을 2개 낳아요.</p>
   </div>
 </div>
 
@@ -446,9 +490,11 @@ body[data-level="5"] { --bar: var(--yellow); }
 
 <script>
 /* ===== 게임 규칙: 여기 숫자를 바꾸면 난이도가 바뀌어요 ===== */
-const NEED = { 1: 30, 2: 60, 3: 90, 4: 150 };   // 레벨 1→2, 2→3, 3→4, 4→5에 필요한 경험치
+const NEED = { 1: 10, 2: 30, 3: 50, 4: 80 };   // 레벨 1→2, 2→3, 3→4, 4→5에 필요한 경험치
 const MAX_LEVEL = 5;                    // 이 레벨이 되면 알을 낳아요
 const RARE_CHANCE = 1 / 5;              // 병아리가 될 때 희귀 색(보색)이 나올 확률
+const TWIN_CHANCE = 1 / 3;              // 닭 한 마리가 알을 2개 낳을 확률
+const MAX_BROOD = 6;                    // 한꺼번에 키울 수 있는 알의 최대 수 (넘치는 알은 안 생겨요)
 const KEYS_PER_XP = 3;                  // 키보드를 몇 번 눌러야 경험치 1이 오르는지
 const MAX_NPC = 100;                    // 화면에 한꺼번에 보이는 닭의 최대 수 (키운 수는 계속 쌓여요)
 
@@ -463,17 +509,48 @@ const TYPES = [
   { id: 'tired',  name: '힘들닭' }
 ];
 
-function freshState() {                 // color: 0 보통, 1 희귀 색 / kind: 레벨 5 종류 번호(-1 = 아직 없음) / flock: 키운 닭들
-  return { level: 1, xp: 0, tap: 0, coop: 0, color: 0, kind: -1, flock: [] };
+/* 도감: 성장 단계 7칸(알, 병아리, 중간 닭, 큰 닭 + 희귀 색) + 레벨 5 닭 14칸(7종 × 보통/희귀) = 21칸 */
+function dexKey(level, k, c) {
+  if (level <= 1) return '1:-1:0';
+  if (level >= MAX_LEVEL && k >= 0) return '5:' + k + ':' + c;
+  return Math.min(level, 4) + ':-1:' + c;     // 예전 버전에서 키운 보통 큰 닭은 레벨 4 칸으로 쳐요
+}
+const DEX = [[1, -1, 0], [2, -1, 0], [2, -1, 1], [3, -1, 0], [3, -1, 1], [4, -1, 0], [4, -1, 1]];
+TYPES.forEach((t, i) => { DEX.push([5, i, 0], [5, i, 1]); });
+const DEX_KEYS = DEX.map(([l, k, c]) => dexKey(l, k, c));
+function discover(s, level, k, c) {     // 처음 보는 모습이면 도감에 적고 true
+  const key = dexKey(level, k, c);
+  if (s.dex.includes(key)) return false;
+  s.dex.push(key);
+  return true;
+}
+function discoverChain(s, level, k, c) { // 이 닭이 거쳐 온 단계를 모두 도감에 적어요 (예전 기록 불러올 때)
+  for (let l = 1; l <= level; l++) discover(s, l, l >= MAX_LEVEL ? k : -1, l >= 2 ? c : 0);
+}
+
+/* 지금 키우는 알/닭들(brood)은 같은 알에서 함께 태어나서 레벨과 경험치를 같이 써요. 클릭 한 번이면 모두 함께 자라요.
+   각자 다른 건 c(0 보통, 1 희귀 색)와 k(레벨 5 종류 번호, -1 = 아직 없음)뿐이에요 */
+const newEgg = () => ({ k: -1, c: 0 });
+function freshState() {                 // eggs: 레벨 5가 되면 낳을 알 수 / flock: 다 키운 닭들 / dex: 도감
+  return { level: 1, xp: 0, tap: 0, coop: 0, eggs: 0, brood: [newEgg()], flock: [], dex: [dexKey(1, -1, 0)] };
 }
 function gainXp(s) {
   s.xp += 1;
   if (s.xp < NEED[s.level]) return { type: 'xp' };
   s.level += 1;
   s.xp = 0;
-  if (s.level === 2) s.color = Math.random() < RARE_CHANCE ? 1 : 0;   // 색은 병아리 때 정해져서 끝까지 이어져요
-  if (s.level === MAX_LEVEL) s.kind = Math.floor(Math.random() * TYPES.length);
-  return { type: 'levelup', level: s.level };
+  const found = [];
+  for (const b of s.brood) {
+    if (s.level === 2) b.c = Math.random() < RARE_CHANCE ? 1 : 0;   // 색은 병아리 때 정해져서 끝까지 이어져요
+    if (s.level === MAX_LEVEL) b.k = Math.floor(Math.random() * TYPES.length);
+    if (discover(s, s.level, b.k, b.c)) found.push(dexKey(s.level, b.k, b.c));
+  }
+  if (s.level === MAX_LEVEL) {          // 알을 몇 개 낳을지 지금 정해 둬요 (한 마리마다 1/3 확률로 2개)
+    let eggs = 0;
+    for (let i = 0; i < s.brood.length; i++) eggs += Math.random() < TWIN_CHANCE ? 2 : 1;
+    s.eggs = Math.min(eggs, MAX_BROOD);
+  }
+  return { type: 'levelup', level: s.level, found };
 }
 function clickOnce(s) {                 // 마우스 클릭(터치): 1번에 경험치 1
   if (s.level >= MAX_LEVEL) return { type: 'none' };
@@ -486,52 +563,65 @@ function keyOnce(s) {                   // 키보드 입력: 3번에 경험치 1
   s.tap = 0;
   return gainXp(s);
 }
-function hatchNext(s) {                 // 레벨 5가 되면 다 큰 닭은 마당으로 가고, 새 알에서 다시 시작
-  s.flock.push({ k: s.kind, c: s.color });
-  if (s.flock.length > MAX_NPC) s.flock.shift();
-  s.coop += 1;
+function hatchNext(s) {                 // 레벨 5가 되면 다 큰 닭들은 마당으로 가고, 낳은 알들로 다시 시작
+  for (const b of s.brood) {
+    s.flock.push({ k: b.k, c: b.c });
+    s.coop += 1;
+  }
+  while (s.flock.length > MAX_NPC) s.flock.shift();
+  const eggs = Math.max(1, Math.min(MAX_BROOD, s.eggs || s.brood.length));
+  s.brood = Array.from({ length: eggs }, newEgg);
+  s.eggs = 0;
   s.level = 1;
   s.xp = 0;
   s.tap = 0;
-  s.color = 0;
-  s.kind = -1;
+  return eggs;
 }
 
-/* 저장: 레벨 5 연출 중에 저장돼도 "이미 알을 낳은 상태"로 저장해서, 다시 열었을 때 알이 두 개가 되지 않아요 */
+/* 저장: 레벨 5 연출 중에 저장돼도 "이미 알을 낳은 상태"로 저장해서, 다시 열었을 때 알이 또 생기지 않아요 */
 function snapshotOf(s) {
-  const c = { level: s.level, xp: s.xp, tap: s.tap, coop: s.coop, color: s.color, kind: s.kind, flock: s.flock.slice() };
+  const c = {
+    level: s.level, xp: s.xp, tap: s.tap, coop: s.coop, eggs: s.eggs,
+    brood: s.brood.map((b) => ({ k: b.k, c: b.c })), flock: s.flock.slice(), dex: s.dex.slice()
+  };
   if (c.level >= MAX_LEVEL) hatchNext(c);
   return c;
 }
-/* 불러오기: 이상한 값은 고쳐요. 예전 버전(v1) 기록은 레벨 4가 끝이었으니 그때 키운 닭은 보통 큰 닭으로 옮겨요 */
+/* 불러오기: 이상한 값은 고쳐요. v1은 레벨 4가 끝이던 버전, v2는 한 마리씩만 키우던 버전이에요 */
 function normalizeSaved(d) {
-  if (!d || typeof d !== 'object' || (d.v !== 1 && d.v !== 2)) return null;
+  if (!d || typeof d !== 'object' || ![1, 2, 3].includes(d.v)) return null;
   const old = d.v === 1;
   const top = old ? 4 : MAX_LEVEL;
   const toInt = (v, min, max) => {
     const n = Math.floor(Number(v));
     return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min;
   };
+  const look = (e) => ({ k: toInt(e && e.k, -1, TYPES.length - 1), c: toInt(e && e.c, 0, 1) });
   const s = {
     level: toInt(d.level, 1, top),
     xp: toInt(d.xp, 0, 9999),
     tap: toInt(d.tap, 0, KEYS_PER_XP - 1),
     coop: toInt(d.coop, 0, 99999),
-    color: old ? 0 : toInt(d.color, 0, 1),
-    kind: old ? -1 : toInt(d.kind, -1, TYPES.length - 1),
-    flock: []
+    eggs: toInt(d.eggs, 0, MAX_BROOD),
+    brood: [],
+    flock: [],
+    dex: []
   };
-  if (!old && Array.isArray(d.flock)) {
-    s.flock = d.flock.slice(-MAX_NPC).map((e) => ({
-      k: toInt(e && e.k, -1, TYPES.length - 1),
-      c: toInt(e && e.c, 0, 1)
-    }));
-  }
+  if (d.v === 3 && Array.isArray(d.brood)) s.brood = d.brood.slice(0, MAX_BROOD).map(look);
+  else if (d.v === 2) s.brood = [look({ k: d.kind, c: d.color })];
+  if (!s.brood.length) s.brood = [newEgg()];
+  if (!old && Array.isArray(d.dex)) s.dex = DEX_KEYS.filter((key) => d.dex.includes(key));
+  if (!old && Array.isArray(d.flock)) s.flock = d.flock.slice(-MAX_NPC).map(look);
   while (s.flock.length < Math.min(s.coop, MAX_NPC)) s.flock.unshift({ k: -1, c: 0 });
-  if (s.level < 2) s.color = 0;
+  for (const b of s.brood) {
+    if (s.level < 2) b.c = 0;
+    if (s.level < MAX_LEVEL) b.k = -1;
+    else if (b.k < 0) b.k = Math.floor(Math.random() * TYPES.length);
+  }
+  for (const f of s.flock) discoverChain(s, MAX_LEVEL, f.k, f.c);   // 도감이 없던 기록도 키운 닭으로 채워 줘요
+  for (const b of s.brood) discoverChain(s, s.level, b.k, b.c);
   if (s.level >= top) hatchNext(s);
   else s.xp = Math.min(s.xp, NEED[s.level] - 1);
-  if (s.level < MAX_LEVEL) s.kind = -1;
   return s;
 }
 /* ===== 규칙 끝 ===== */
@@ -540,8 +630,8 @@ const STAGES = {
   1: { emoji: '🥚', name: '알' },
   2: { emoji: '🐣', name: '병아리' },
   3: { emoji: '🐥', name: '중간 닭' },
-  4: { emoji: '🐔', name: '큰 닭' },
-  5: { emoji: '🐔', name: '큰 닭' }
+  4: { emoji: '🐓', name: '큰 닭' },
+  5: { emoji: '🐓', name: '큰 닭' }
 };
 /* 닭 종류별 소품 (모양은 위쪽 CSS의 .a-로 시작하는 부분에서 바꿀 수 있어요) */
 const ACC = {
@@ -577,6 +667,10 @@ const whoEl = $('who'), nosaveEl = $('nosave');
 const menuBtn = $('menuBtn'), menu = $('menu'), switchBtn = $('switchBtn'), resetBtn = $('resetBtn');
 const startScreen = $('startScreen'), startForm = $('startForm'), nick = $('nick'), msgEl = $('msg'), leadEl = $('lead');
 const skipBtn = $('skipBtn'), backBtn = $('backBtn');
+const cnt = [null, $('cnt1'), $('cnt2'), $('cnt3'), $('cnt4'), $('cnt5')];
+const dexBtn = $('dexBtn'), dexCount = $('dexCount'), dexScreen = $('dexScreen'), dexTotal = $('dexTotal');
+const dexGrowth = $('dexGrowth'), dexSpecial = $('dexSpecial'), dexClose = $('dexClose');
+let newFound = [];                                    // 도감을 아직 안 열어 본 새 발견
 const confirmScreen = $('confirmScreen'), confirmName = $('confirmName'), cancelBtn = $('cancelBtn'), okResetBtn = $('okResetBtn');
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -587,7 +681,7 @@ let locked = false;                                   // 큰 닭 연출 중에�
 let bannerTimer = 0, hatchTimer = 0;
 let minX = 30, maxX = 300, minY = 150, maxY = 230;    // 캐릭터가 걸어 다닐 수 있는 범위
 const chars = [];
-let me = null;                                        // 지금 키우는 캐릭터
+let mine = [];                                        // 지금 키우는 캐릭터들 (state.brood와 같은 순서)
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -607,7 +701,7 @@ function cleanName(s) {
 function profileKey(name) { return SAVE_PREFIX + name.normalize('NFC').toLowerCase(); }
 function save() {
   if (!started) return;
-  const d = Object.assign({ v: 2 }, snapshotOf(state));
+  const d = Object.assign({ v: 3 }, snapshotOf(state));
   if (!lsSet(profileKey(player), JSON.stringify(d))) { storageOk = false; nosaveEl.hidden = false; }
 }
 function loadState(key) {
@@ -749,55 +843,71 @@ function makeChar(level, kind, at, look) {
   return c;
 }
 
-/* 큰 닭이 된 캐릭터는 그냥 돌아다니는 닭이 되고, 새 알이 나타나요 */
+/* 다 큰 닭들은 그냥 돌아다니는 닭이 되고, 그 자리에서 새 알들이 나타나요 */
 function graduate() {
-  const c = me;
-  c.kind = 'npc';
-  c.el.classList.remove('me', 'celebrate');
-  c.el.classList.add('npc');
-  if (c.mark) { c.mark.remove(); c.mark = null; }
-  if (c.tag) { c.tag.remove(); c.tag = null; }
-  c.pet.removeAttribute('role');
-  c.pet.removeAttribute('aria-label');
-  c.pet.setAttribute('aria-hidden', 'true');
-  c.v = rand(38, 60);
-  c.pause = 0;
-  pickTarget(c);
-  me = makeChar(1, 'me');
-  const npcs = chars.filter((x) => x.kind === 'npc');
-  if (npcs.length > MAX_NPC) {          // 너무 많아지면 가장 오래된 닭을 화면에서만 치워요
+  const spots = [];
+  for (const c of mine) {
+    c.kind = 'npc';
+    c.el.classList.remove('me', 'celebrate');
+    c.el.classList.add('npc');
+    if (c.mark) { c.mark.remove(); c.mark = null; }
+    if (c.tag) { c.tag.remove(); c.tag = null; }
+    c.pet.removeAttribute('role');
+    c.pet.removeAttribute('aria-label');
+    c.pet.setAttribute('aria-hidden', 'true');
+    c.v = rand(38, 60);
+    c.pause = 0;
+    pickTarget(c);
+    spots.push({ x: c.x, y: c.y });
+  }
+  mine = state.brood.map((b, i) => {
+    const p = spots[i % spots.length];
+    const at = { x: clamp(p.x + (i < spots.length ? 0 : rand(-40, 40)), minX, maxX), y: clamp(p.y + rand(-10, 10), minY, maxY) };
+    return makeChar(state.level, 'me', at, b);
+  });
+  let npcs = chars.filter((x) => x.kind === 'npc');
+  while (npcs.length > MAX_NPC) {       // 너무 많아지면 가장 오래된 닭을 화면에서만 치워요
     npcs[0].el.remove();
     chars.splice(chars.indexOf(npcs[0]), 1);
+    npcs = npcs.slice(1);
   }
 }
 
 /* ---------- 월드 만들기/지우기 ---------- */
 function clearWorld() {
+  newFound = [];
   clearTimeout(hatchTimer);
   clearTimeout(bannerTimer);
   locked = false;
   banner.hidden = true;
   for (const c of chars) c.el.remove();
   chars.length = 0;
-  me = null;
+  mine = [];
 }
 function buildWorld() {
   measure();
   for (const f of state.flock) makeChar(MAX_LEVEL, 'npc', null, f);
-  me = makeChar(state.level, 'me', { x: (minX + maxX) / 2, y: (minY + maxY) / 2 }, { k: state.kind, c: state.color });
+  const n = state.brood.length;
+  mine = state.brood.map((b, i) => makeChar(state.level, 'me', {
+    x: minX + (maxX - minX) * (i + 1) / (n + 1),
+    y: (minY + maxY) / 2 + (i % 2 ? 14 : -6)
+  }, b));
 }
 
 /* ---------- 화면 갱신: 상태(state)를 보고 이름표, 경험치 바, 안내 문구를 다시 그려요 ---------- */
 function render() {
-  const look = { k: state.kind, c: state.color };
-  const name = nameOf(state.level, look);
   const maxed = state.level >= MAX_LEVEL;
   document.body.dataset.level = String(state.level);
-  applyLook(me, state.level, look);
-  me.tag.textContent = 'LV.' + state.level + ' ' + name;
+  state.brood.forEach((b, i) => {
+    const c = mine[i];
+    if (!c) return;
+    const name = nameOf(state.level, b);
+    applyLook(c, state.level, b);
+    c.tag.textContent = 'LV.' + state.level + ' ' + name;
+    c.pet.setAttribute('aria-label', name + ', 레벨 ' + state.level);
+    c.v = 24 + state.level * 5;
+  });
   pips.forEach((p, i) => p.classList.toggle('on', !maxed && i < state.tap));
-  me.pet.setAttribute('aria-label', name + ', 레벨 ' + state.level);
-  me.v = 24 + state.level * 5;
 
   if (maxed) {
     xpText.textContent = 'MAX';
@@ -814,11 +924,58 @@ function render() {
     bar.setAttribute('aria-valuenow', String(state.xp));
   }
   hint.classList.toggle('off', !(state.level === 1 && state.xp === 0 && state.tap === 0 && state.coop === 0));
+
+  const counts = [0, 0, 0, 0, 0, 0];
+  counts[state.level] += state.brood.length;
+  counts[MAX_LEVEL] += state.flock.length;
+  for (let l = 1; l <= MAX_LEVEL; l++) {
+    cnt[l].textContent = String(counts[l]);
+    cnt[l].classList.toggle('has', counts[l] > 0);
+  }
+  $('yard').setAttribute('aria-label', '마당: ' + counts.slice(1).map((n, i) => '레벨' + (i + 1) + ' ' + n + '마리').join(', '));
+  dexCount.textContent = state.dex.length + '/' + DEX.length;
+  menuBtn.classList.toggle('has-new', newFound.length > 0);
+  dexBtn.classList.toggle('has-new', newFound.length > 0);
 }
 
+/* ---------- 도감 ---------- */
+function dexCard([level, k, c]) {
+  const key = dexKey(level, k, c);
+  const found = state.dex.includes(key);
+  const card = document.createElement('div');
+  card.className = 'dex-card' + (found ? '' : ' locked') + (newFound.includes(key) ? ' fresh' : '');
+  const pet = document.createElement('div');
+  pet.className = 'pet';
+  const fbox = document.createElement('span');
+  fbox.className = 'fbox';
+  const face = document.createElement('span');
+  face.className = 'face';
+  const acc = document.createElement('span');
+  acc.className = 'acc';
+  fbox.append(face, acc);
+  pet.appendChild(fbox);
+  applyLook({ face, pet, acc, lookKey: '' }, level, { k, c });
+  const nm = document.createElement('span');
+  nm.className = 'nm';
+  nm.textContent = found ? nameOf(level, { k, c }) : '???';
+  card.append(pet, nm);
+  card.setAttribute('aria-label', found ? nameOf(level, { k, c }) : '아직 못 찾은 닭');
+  return card;
+}
+function openDex() {
+  dexTotal.textContent = state.dex.length + ' / ' + DEX.length;
+  dexGrowth.replaceChildren(...DEX.filter((e) => e[0] < MAX_LEVEL).map(dexCard));
+  dexSpecial.replaceChildren(...DEX.filter((e) => e[0] >= MAX_LEVEL).map(dexCard));
+  newFound = [];
+  dexScreen.hidden = false;
+  dexClose.focus();
+  render();
+}
+function closeDex() { dexScreen.hidden = true; }
+
 /* ---------- 효과 ---------- */
-function anchor() {
-  const p = me.pet.getBoundingClientRect();
+function anchor(c) {
+  const p = (c || mine[0]).pet.getBoundingClientRect();
   return { x: p.left + p.width / 2, y: p.top + p.height / 3 };
 }
 function clickPoint(e) {                // 무대 안을 눌렀으면 그 자리, 아니면 캐릭터 머리 위에 "+1"을 띄워요
@@ -838,23 +995,26 @@ function spawnFloat(x, y, text) {
   stage.appendChild(el);
   setTimeout(() => el.remove(), 750);
 }
-function sparkle(n) {
+function sparkle(n) {                   // 키우는 닭들마다 반짝이를 나눠서 터뜨려요
   const s = stage.getBoundingClientRect();
-  const p = me.pet.getBoundingClientRect();
-  const cx = p.left + p.width / 2 - s.left - stage.clientLeft;
-  const cy = p.top + p.height / 2 - s.top - stage.clientTop;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + Math.random() * 0.3;
-    const d = 50 + Math.random() * 80;
-    const el = document.createElement('i');
-    el.className = 'spark';
-    el.style.left = cx + 'px';
-    el.style.top = cy + 'px';
-    el.style.background = COLORS[i % COLORS.length];
-    el.style.setProperty('--dx', Math.round(Math.cos(a) * d) + 'px');
-    el.style.setProperty('--dy', Math.round(Math.sin(a) * d) + 'px');
-    stage.appendChild(el);
-    setTimeout(() => el.remove(), 900);
+  const each = Math.max(8, Math.round(n / Math.max(1, mine.length)));
+  for (const c of mine) {
+    const p = c.pet.getBoundingClientRect();
+    const cx = p.left + p.width / 2 - s.left - stage.clientLeft;
+    const cy = p.top + p.height / 2 - s.top - stage.clientTop;
+    for (let i = 0; i < each; i++) {
+      const a = (i / each) * Math.PI * 2 + Math.random() * 0.3;
+      const d = 50 + Math.random() * 80;
+      const el = document.createElement('i');
+      el.className = 'spark';
+      el.style.left = cx + 'px';
+      el.style.top = cy + 'px';
+      el.style.background = COLORS[i % COLORS.length];
+      el.style.setProperty('--dx', Math.round(Math.cos(a) * d) + 'px');
+      el.style.setProperty('--dy', Math.round(Math.sin(a) * d) + 'px');
+      stage.appendChild(el);
+      setTimeout(() => el.remove(), 900);
+    }
   }
   restart(stage, 'flash');
 }
@@ -868,44 +1028,63 @@ function showBanner(title, sub, ms) {
   live.textContent = title + ' ' + sub;
   bannerTimer = setTimeout(() => { banner.hidden = true; }, ms);
 }
+function shakeAll() { for (const c of mine) playAnim(c, 'shake'); }
 
 /* ---------- 레벨업 ---------- */
-function onLevelUp(level) {
-  playAnim(me, 'evolve');
-  const name = nameOf(level, { k: state.kind, c: state.color });
-  const rare = level === 2 && state.color === 1;
-  sparkle(level === MAX_LEVEL || rare ? 28 : 18);
-  showBanner(rare ? 'RARE!' : 'LEVEL UP!', withRo(name) + ' 진화했다!', level === MAX_LEVEL ? 2200 : 1800);
+function onLevelUp(level, found) {
+  for (const c of mine) playAnim(c, 'evolve');
+  const rare = level === 2 && state.brood.some((b) => b.c === 1);
+  sparkle(found.length ? 36 : level === MAX_LEVEL || rare ? 28 : 18);
+  let sub;
+  if (state.brood.length === 1) {
+    sub = withRo(nameOf(level, state.brood[0])) + ' 진화했다!';
+  } else {                              // 여러 마리면 "2마리 진화! 병아리, 희귀 병아리"처럼 보여 줘요
+    const names = new Map();
+    for (const b of state.brood) { const n = nameOf(level, b); names.set(n, (names.get(n) || 0) + 1); }
+    sub = state.brood.length + '마리 진화! ' + [...names].map(([n, k]) => (k > 1 ? n + ' ×' + k : n)).join(', ');
+  }
+  if (found.length) {                   // 도감에 없던 모습: "새로운 발견!"
+    newFound.push(...found);
+    render();
+    const what = found.map((key) => { const [l, k, c] = key.split(':').map(Number); return nameOf(l, { k, c }); }).join(', ');
+    showBanner('새로운 발견!', what + ' (도감 ' + state.dex.length + '/' + DEX.length + ')', 2600);
+    const p = anchor();
+    spawnFloat(p.x, p.y - 30, 'NEW!');
+    setTimeout(() => sparkle(16), 450);
+  } else {
+    showBanner(rare ? 'RARE!' : 'LEVEL UP!', sub, level === MAX_LEVEL ? 2200 : 1800);
+  }
   if (level === MAX_LEVEL) {
     locked = true;
-    me.pause = 999;
-    me.el.classList.add('celebrate');
+    for (const c of mine) { c.pause = 999; c.el.classList.add('celebrate'); }
     save();                             // 이 순간 이미 "알을 낳은 상태"로 저장돼요
     hatchTimer = setTimeout(() => {
-      hatchNext(state);
+      const parents = state.brood.length;
+      const eggs = hatchNext(state);
       locked = false;
       graduate();
       render();
       save();
-      sparkle(10);
-      showBanner('NEW EGG!', '새 알이 나타났다!', 1600);
+      sparkle(10 + eggs * 4);
+      if (eggs > parents) showBanner('TWIN EGGS!', '쌍둥이 알! 알이 ' + eggs + '개 나타났다!', 2000);
+      else showBanner('NEW EGG!', eggs > 1 ? '알이 ' + eggs + '개 나타났다!' : '새 알이 나타났다!', 1600);
     }, 2800);
   }
 }
 
 /* ---------- 입력: 클릭/터치는 화면 어디든 경험치 1, 키보드는 3번에 1 ---------- */
 function inputBlocked() {               // 시작 화면이나 확인 창이 떠 있으면 경험치를 세지 않아요
-  return !started || !startScreen.hidden || !confirmScreen.hidden;
+  return !started || !startScreen.hidden || !confirmScreen.hidden || !dexScreen.hidden;
 }
 function addClick(e) {
-  if (locked) { playAnim(me, 'shake'); return; }
+  if (locked) { shakeAll(); return; }
   const r = clickOnce(state);
   save();
   render();
   const p = clickPoint(e);
   spawnFloat(p.x, p.y, '+1');
-  if (r.type === 'levelup') onLevelUp(r.level);
-  else playAnim(me, 'shake');
+  if (r.type === 'levelup') onLevelUp(r.level, r.found);
+  else shakeAll();
 }
 document.addEventListener('click', (e) => {
   if (inputBlocked()) return;
@@ -926,12 +1105,13 @@ document.addEventListener('keydown', (e) => {
   save();
   render();
   if (r.type !== 'tap') { const p = anchor(); spawnFloat(p.x, p.y, '+1'); }
-  if (r.type === 'levelup') onLevelUp(r.level);
-  else playAnim(me, 'shake');
+  if (r.type === 'levelup') onLevelUp(r.level, r.found);
+  else shakeAll();
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (!confirmScreen.hidden) closeConfirm();
+  else if (!dexScreen.hidden) { closeDex(); menuBtn.focus(); }
   else if (!startScreen.hidden && !backBtn.hidden) backBtn.click();
   else if (!menu.hidden) { closeMenu(); menuBtn.focus(); }
 });
@@ -940,6 +1120,9 @@ document.addEventListener('keydown', (e) => {
 function openMenu() { menu.hidden = false; menuBtn.setAttribute('aria-expanded', 'true'); }
 function closeMenu() { menu.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); }
 menuBtn.addEventListener('click', () => { if (menu.hidden) openMenu(); else closeMenu(); });
+dexBtn.addEventListener('click', () => { closeMenu(); openDex(); });
+dexClose.addEventListener('click', closeDex);
+dexScreen.addEventListener('click', (e) => { if (e.target === dexScreen) closeDex(); });
 switchBtn.addEventListener('click', () => { closeMenu(); save(); openStart(true); });
 resetBtn.addEventListener('click', () => {
   closeMenu();
