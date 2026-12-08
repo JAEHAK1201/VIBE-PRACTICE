@@ -1385,8 +1385,11 @@ function closePop() {
   pop.hidden = true;
   popChar = null;
 }
-field.addEventListener('contextmenu', (e) => {
-  e.preventDefault();
+document.addEventListener('contextmenu', (e) => {
+  const t = e.target;
+  if (t instanceof Element && t.closest('input, textarea')) return;   // 닉네임 칸에서는 평소 메뉴(붙여넣기 등)를 써요
+  e.preventDefault();                   // 게임 화면에서는 브라우저 메뉴(새로고침 등)를 띄우지 않아요
+  if (t instanceof Element && t.closest('.noxp')) return;
   if (inputBlocked() || locked) return;
   const c = npcAt(e.clientX, e.clientY);
   if (!c) { closePop(); return; }
