@@ -135,9 +135,9 @@ body[data-level="5"] { --bar: var(--yellow); }
 .hud-right { display: flex; align-items: flex-start; gap: 6px; }
 /* 마당 레벨별 수 */
 .yard { display: flex; background: var(--panel); border: 3px solid var(--line); box-shadow: 3px 3px 0 var(--line); cursor: default; }
-.yard span { display: flex; flex-direction: column; align-items: center; min-width: 28px; padding: 2px 3px; line-height: 1.1; }
+.yard span { display: flex; flex-direction: column; align-items: center; min-width: 44px; padding: 2px 3px; line-height: 1.1; }
 .yard span + span { border-left: 2px solid var(--line); }
-.yard b { font-family: var(--font-display); font-weight: normal; font-size: 7px; color: #cdbfee; }
+.yard b { font-weight: normal; font-size: 11px; color: #cdbfee; }
 .yard i { font-style: normal; font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
 .yard i.has { color: var(--yellow); }
 /* 새로 찾은 게 있으면 메뉴/도감 버튼에 빨간 점 */
@@ -155,6 +155,7 @@ body[data-level="5"] { --bar: var(--yellow); }
 .dex-card.locked { background: #3a2a66; color: #9d8bc9; }
 .dex-card.locked .fbox { filter: brightness(0); }
 .dex-card.fresh { animation: blink .4s step-end 6; outline: 3px solid var(--yellow); }
+.auto { padding: 4px 8px; background: var(--green); border: 3px solid var(--line); color: var(--line); font-size: 13px; line-height: 1.3; white-space: nowrap; }
 .nosave { padding: 4px 8px; background: var(--pink); border: 3px solid var(--line); color: var(--line); font-size: 13px; line-height: 1.3; white-space: nowrap; }
 .menu {
   position: absolute;
@@ -421,11 +422,12 @@ body[data-level="5"] { --bar: var(--yellow); }
   <div class="hud">
     <div class="hud-left">
       <span class="who" id="who"></span>
-      <span class="nosave" id="nosave" hidden title="이 브라우저에서는 기록을 저장할 수 없어요">저장 안 됨</span>
+      <span class="nosave" id="nosave" hidden title="기록을 저장할 수 없어요">저장 안 됨</span>
+      <span class="auto" id="auto" hidden title="게임 창을 닫거나 내려도, 다른 프로그램에서 클릭하고 타자 치는 만큼 경험치가 쌓여요">자동 +EXP</span>
     </div>
     <div class="hud-right">
-      <div class="yard noxp" id="yard" title="지금 마당에 있는 레벨별 닭 수">
-        <span><b>LV1</b><i id="cnt1">0</i></span><span><b>LV2</b><i id="cnt2">0</i></span><span><b>LV3</b><i id="cnt3">0</i></span><span><b>LV4</b><i id="cnt4">0</i></span><span><b>LV5</b><i id="cnt5">0</i></span>
+      <div class="yard noxp" id="stats" title="지금까지 친 타자 수와 클릭 수 (무설치 앱에서는 다른 프로그램에서 한 것도 포함)">
+        <span><b>타자</b><i id="keyTotal">0</i></span><span><b>클릭</b><i id="clickTotal">0</i></span>
       </div>
       <button class="btn small noxp" id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false">메뉴</button>
     </div>
@@ -482,7 +484,7 @@ body[data-level="5"] { --bar: var(--yellow); }
 <div class="overlay dialog noxp" id="confirmScreen" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
   <div class="panel confirm-box">
     <h2 id="confirmTitle">처음부터 다시 할까요?</h2>
-    <p><span id="confirmName"></span>님의 기록(레벨, 경험치, 키운 닭)이 모두 지워지고 새 알부터 시작해요. 되돌릴 수 없어요.</p>
+    <p><span id="confirmName"></span>님의 기록(레벨, 경험치, 키운 닭, 도감, 타자·클릭 수)이 모두 지워지고 새 알부터 시작해요. 되돌릴 수 없어요.</p>
     <div class="btns">
       <button class="btn" type="button" id="cancelBtn">취소</button>
       <button class="btn danger" type="button" id="okResetBtn">처음부터 다시</button>
@@ -533,8 +535,8 @@ function discoverChain(s, level, k, c) { // 이 닭이 거쳐 온 단계를 모�
 /* 지금 키우는 알/닭들(brood)은 같은 알에서 함께 태어나서 레벨과 경험치를 같이 써요. 클릭 한 번이면 모두 함께 자라요.
    각자 다른 건 c(0 보통, 1 희귀 색)와 k(레벨 5 종류 번호, -1 = 아직 없음)뿐이에요 */
 const newEgg = () => ({ k: -1, c: 0 });
-function freshState() {                 // eggs: 레벨 5가 되면 낳을 알 수 / flock: 다 키운 닭들 / dex: 도감
-  return { level: 1, xp: 0, tap: 0, coop: 0, eggs: 0, brood: [newEgg()], flock: [], dex: [dexKey(1, -1, 0)] };
+function freshState() {                 // eggs: 레벨 5가 되면 낳을 알 수 / flock: 다 키운 닭들 / dex: 도감 / keys, clicks: 누적 타자·클릭 수
+  return { level: 1, xp: 0, tap: 0, coop: 0, eggs: 0, keys: 0, clicks: 0, brood: [newEgg()], flock: [], dex: [dexKey(1, -1, 0)] };
 }
 function gainXp(s) {
   s.xp += 1;
@@ -581,7 +583,7 @@ function hatchNext(s) {                 // 레벨 5가 되면 다 큰 닭들은 
 /* 저장: 레벨 5 연출 중에 저장돼도 "이미 알을 낳은 상태"로 저장해서, 다시 열었을 때 알이 또 생기지 않아요 */
 function snapshotOf(s) {
   const c = {
-    level: s.level, xp: s.xp, tap: s.tap, coop: s.coop, eggs: s.eggs,
+    level: s.level, xp: s.xp, tap: s.tap, coop: s.coop, eggs: s.eggs, keys: s.keys, clicks: s.clicks,
     brood: s.brood.map((b) => ({ k: b.k, c: b.c })), flock: s.flock.slice(), dex: s.dex.slice()
   };
   if (c.level >= MAX_LEVEL) hatchNext(c);
@@ -603,6 +605,8 @@ function normalizeSaved(d) {
     tap: toInt(d.tap, 0, KEYS_PER_XP - 1),
     coop: toInt(d.coop, 0, 99999),
     eggs: toInt(d.eggs, 0, MAX_BROOD),
+    keys: toInt(d.keys, 0, 1e12),
+    clicks: toInt(d.clicks, 0, 1e12),
     brood: [],
     flock: [],
     dex: []
@@ -667,7 +671,12 @@ const whoEl = $('who'), nosaveEl = $('nosave');
 const menuBtn = $('menuBtn'), menu = $('menu'), switchBtn = $('switchBtn'), resetBtn = $('resetBtn');
 const startScreen = $('startScreen'), startForm = $('startForm'), nick = $('nick'), msgEl = $('msg'), leadEl = $('lead');
 const skipBtn = $('skipBtn'), backBtn = $('backBtn');
-const cnt = [null, $('cnt1'), $('cnt2'), $('cnt3'), $('cnt4'), $('cnt5')];
+const keyTotalEl = $('keyTotal'), clickTotalEl = $('clickTotal');
+function shortNum(n) {                  // 12,345 → "12,345", 123,456 → "12.3만"
+  if (n < 100000) return n.toLocaleString('ko-KR');
+  if (n < 100000000) return (Math.floor(n / 1000) / 10) + '만';
+  return (Math.floor(n / 10000000) / 10) + '억';
+}
 const dexBtn = $('dexBtn'), dexCount = $('dexCount'), dexScreen = $('dexScreen'), dexTotal = $('dexTotal');
 const dexGrowth = $('dexGrowth'), dexSpecial = $('dexSpecial'), dexClose = $('dexClose');
 let newFound = [];                                    // 도감을 아직 안 열어 본 새 발견
@@ -686,13 +695,46 @@ let mine = [];                                        // 지금 키우는 캐릭
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-/* ---------- 저장소: 브라우저 안에 저장해요 (막힌 환경에서도 게임은 계속 돼요) ---------- */
-function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
-function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { /* 무시 */ } }
-let storageOk = lsSet('dhg:probe', '1');
-lsDel('dhg:probe');
-nosaveEl.hidden = storageOk;
+/* ---------- 저장소 ----------
+   웹(깃허브 주소)으로 열면: 브라우저 안에 저장해요.
+   무설치 앱(독하닭 키우기.exe)으로 열면: 주소에 t=비밀번호가 붙어 있고, 앱 폴더의 data\save.json에 저장해요. */
+const APP_TOKEN = new URLSearchParams(location.search).get('t');
+const appStore = {};                    // 앱 모드에서 save.json 내용을 들고 있는 곳
+let appLoaded = false, appOnline = false, appSaveTimer = 0;
+function api(path) { return '/api/' + path + (path.includes('?') ? '&' : '?') + 't=' + encodeURIComponent(APP_TOKEN); }
+function showSaveState() { nosaveEl.hidden = APP_TOKEN ? appOnline : storageOk; }
+function flushAppSave(leaving) {
+  clearTimeout(appSaveTimer);
+  if (!appLoaded) return;               // 불러오기 전에는 절대 덮어쓰지 않아요
+  const body = JSON.stringify(appStore);
+  if (leaving && navigator.sendBeacon) { navigator.sendBeacon(api('save'), new Blob([body], { type: 'text/plain' })); return; }
+  fetch(api('save'), { method: 'POST', body, headers: { 'Content-Type': 'text/plain' } })
+    .then((r) => { appOnline = r.ok; showSaveState(); })
+    .catch(() => { appOnline = false; showSaveState(); });
+}
+function lsGet(k) {
+  if (APP_TOKEN) return Object.prototype.hasOwnProperty.call(appStore, k) ? appStore[k] : null;
+  try { return localStorage.getItem(k); } catch (e) { return null; }
+}
+function lsSet(k, v) {
+  if (APP_TOKEN) {
+    appStore[k] = String(v);
+    clearTimeout(appSaveTimer);
+    appSaveTimer = setTimeout(flushAppSave, 400);
+    return appLoaded;
+  }
+  try { localStorage.setItem(k, v); return true; } catch (e) { return false; }
+}
+function lsDel(k) {
+  if (APP_TOKEN) { delete appStore[k]; return; }
+  try { localStorage.removeItem(k); } catch (e) { /* 무시 */ }
+}
+let storageOk = true;
+if (!APP_TOKEN) {
+  storageOk = lsSet('dhg:probe', '1');
+  lsDel('dhg:probe');
+}
+showSaveState();
 
 function cleanName(s) {
   s = String(s).normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim();
@@ -702,15 +744,15 @@ function profileKey(name) { return SAVE_PREFIX + name.normalize('NFC').toLowerCa
 function save() {
   if (!started) return;
   const d = Object.assign({ v: 3 }, snapshotOf(state));
-  if (!lsSet(profileKey(player), JSON.stringify(d))) { storageOk = false; nosaveEl.hidden = false; }
+  if (!lsSet(profileKey(player), JSON.stringify(d)) && !APP_TOKEN) { storageOk = false; showSaveState(); }
 }
 function loadState(key) {
   const raw = lsGet(key);
   if (!raw) return null;
   try { return normalizeSaved(JSON.parse(raw)); } catch (e) { return null; }
 }
-window.addEventListener('pagehide', save);
-document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+window.addEventListener('pagehide', () => { save(); if (APP_TOKEN) flushAppSave(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); if (APP_TOKEN) flushAppSave(false); } });
 
 function restart(el, cls) {
   el.classList.remove(cls);
@@ -926,14 +968,9 @@ function render() {
   }
   hint.classList.toggle('off', !(state.level === 1 && state.xp === 0 && state.tap === 0 && state.coop === 0));
 
-  const counts = [0, 0, 0, 0, 0, 0];
-  counts[state.level] += state.brood.length;
-  counts[MAX_LEVEL] += state.flock.length;
-  for (let l = 1; l <= MAX_LEVEL; l++) {
-    cnt[l].textContent = String(counts[l]);
-    cnt[l].classList.toggle('has', counts[l] > 0);
-  }
-  $('yard').setAttribute('aria-label', '마당: ' + counts.slice(1).map((n, i) => '레벨' + (i + 1) + ' ' + n + '마리').join(', '));
+  keyTotalEl.textContent = shortNum(state.keys);
+  clickTotalEl.textContent = shortNum(state.clicks);
+  $('stats').setAttribute('aria-label', '누적 타자 ' + state.keys + '번, 클릭 ' + state.clicks + '번');
   dexCount.textContent = state.dex.length + '/' + DEX.length;
   menuBtn.classList.toggle('has-new', newFound.length > 0);
   dexBtn.classList.toggle('has-new', newFound.length > 0);
@@ -1069,6 +1106,7 @@ function onLevelUp(level, found) {
       sparkle(10 + eggs * 4);
       if (eggs === 2) showBanner('TWIN EGGS!', '쌍란이다! 알이 2개 나타났다!', 2000);
       else showBanner('NEW EGG!', '새 알이 나타났다!', 1600);
+      setTimeout(drainAway, 1200);      // 무설치 앱: 남은 경험치가 있으면 이어서 넣어요
     }, 2800);
   }
 }
@@ -1078,7 +1116,8 @@ function inputBlocked() {               // 시작 화면이나 확인 창이 떠
   return !started || !startScreen.hidden || !confirmScreen.hidden || !dexScreen.hidden;
 }
 function addClick(e) {
-  if (locked) { shakeAll(); return; }
+  state.clicks += 1;
+  if (locked) { shakeAll(); render(); return; }
   const r = clickOnce(state);
   save();
   render();
@@ -1098,10 +1137,12 @@ document.addEventListener('click', (e) => {
 /* 키보드: 글자 자체가 아니라 물리 키(e.code)를 보기 때문에 한글 입력 상태에서도 똑같이 세어져요 */
 const TYPING = /^(Key[A-Z]|Digit\d|Numpad.+|Space|Backspace|Enter|Minus|Equal|Bracket(Left|Right)|Backslash|Semicolon|Quote|Comma|Period|Slash|Backquote)$/;
 document.addEventListener('keydown', (e) => {
-  if (inputBlocked() || locked || !menu.hidden) return;
+  if (inputBlocked() || !menu.hidden) return;
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !TYPING.test(e.code)) return;
   const t = e.target;
   if (t instanceof Element && t.closest('input, textarea, select, button, .noxp')) return;
+  state.keys += 1;
+  if (locked) { render(); return; }
   const r = keyOnce(state);
   save();
   render();
@@ -1186,9 +1227,94 @@ nick.addEventListener('focus', () => { setTimeout(() => nick.scrollIntoView({ bl
 if ('ResizeObserver' in window) new ResizeObserver(measure).observe(field);
 else window.addEventListener('resize', measure);
 if (!REDUCED) requestAnimationFrame(tick);
-const lastName = cleanName(lsGet(LAST_KEY) || '');
-if (lastName) startGame(lastName);      // 전에 쓰던 닉네임이 있으면 바로 이어서 시작
-else openStart(false);                  // 처음이면 시작 화면
+
+/* ---------- 무설치 앱: 자리 비운 동안 쌓인 경험치 받기 ----------
+   앱(exe)이 다른 프로그램에서의 클릭(1번=1)과 타자(3번=1)로 경험치를 모아 두면, 2초마다 받아 와서 하나씩 넣어요.
+   레벨업하면 평소처럼 연출을 보여 주고, 남은 경험치는 연출이 끝난 뒤 이어서 넣어요. */
+let awayBank = 0;
+function drainAway() {
+  if (!started || locked || !mine.length || awayBank <= 0) return;
+  while (awayBank > 0 && !locked) {
+    awayBank -= 1;
+    const r = gainXp(state);
+    if (r.type === 'levelup') { render(); onLevelUp(r.level, r.found); }
+  }
+  render();
+  save();
+}
+async function pollAway() {
+  if (!started) return;                 // 게임이 시작된 뒤에만 받아요 (그 전엔 앱이 계속 모아 둬요)
+  try {
+    const r = await fetch(api('tick?keys=' + KEYS_PER_XP));
+    const d = await r.json();
+    const n = Math.max(0, Math.floor(Number(d.pending) || 0));
+    appOnline = true;
+    const addC = Math.max(0, Math.floor(Number(d.clicks) || 0)), addK = Math.max(0, Math.floor(Number(d.keys) || 0));
+    if (addC || addK) {                 // 다른 프로그램에서 한 클릭·타자 수도 누적에 더해요
+      state.clicks += addC;
+      state.keys += addK;
+      render();
+      save();
+    }
+    if (typeof d.ver === 'string' && d.ver) {   // 앱이 새 버전 게임을 받아 왔으면 이 창도 바꿔요
+      if (!myVer) myVer = d.ver;
+      else if (d.ver !== myVer) reloadWanted = true;
+    }
+    if (n > 0) {
+      awayBank += n;
+      const p = anchor();
+      spawnFloat(p.x, p.y - 10, '+' + n);
+      if (n >= 3) {
+        live.textContent = '';
+        live.textContent = '다른 프로그램에서 클릭하고 타자 친 만큼 경험치 ' + n + '을 모았어요.';
+      }
+    }
+  } catch (e) {
+    appOnline = false;
+  }
+  showSaveState();
+  drainAway();
+  if (reloadWanted && !locked && awayBank === 0 && startScreen.hidden && confirmScreen.hidden) reloadForUpdate();
+}
+/* 자동 업데이트: 연출이 끝나고 받을 경험치도 다 넣은 뒤, 기록을 확실히 저장하고 새 버전으로 다시 열어요 */
+let myVer = '', reloadWanted = false;
+async function reloadForUpdate() {
+  reloadWanted = false;
+  save();
+  clearTimeout(appSaveTimer);
+  try {
+    const r = await fetch(api('save'), { method: 'POST', body: JSON.stringify(appStore), headers: { 'Content-Type': 'text/plain' } });
+    if (!r.ok) throw new Error('save failed');
+  } catch (e) {
+    reloadWanted = true;                // 저장이 안 되면 바꾸지 않고 다음에 다시 시도해요
+    return;
+  }
+  showBanner('UPDATE!', '새 버전으로 바뀌어요', 1500);
+  setTimeout(() => location.reload(), 1200);
+}
+
+async function boot() {
+  if (APP_TOKEN) {
+    try {
+      const r = await fetch(api('load'));
+      const d = await r.json();
+      if (d && typeof d === 'object') for (const k of Object.keys(d)) if (typeof d[k] === 'string') appStore[k] = d[k];
+      appLoaded = true;
+      appOnline = true;
+    } catch (e) {
+      appOnline = false;                // 불러오지 못하면 저장도 하지 않아요 (기록을 지우지 않으려고)
+    }
+    showSaveState();
+    document.querySelector('.note').textContent = '같은 닉네임으로 들어오면 이어서 할 수 있어요. 기록은 이 프로그램 폴더의 data 폴더에 저장돼요.';
+    $('auto').hidden = false;
+    setInterval(pollAway, 2000);
+  }
+  const lastName = cleanName(lsGet(LAST_KEY) || '');
+  if (lastName) startGame(lastName);    // 전에 쓰던 닉네임이 있으면 바로 이어서 시작
+  else openStart(false);                // 처음이면 시작 화면
+  if (APP_TOKEN) pollAway();
+}
+boot();
 </script>
 </body>
 </html>
