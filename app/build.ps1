@@ -12,6 +12,7 @@ if (-not $csc) { throw 'C# 컴파일러(csc.exe)를 찾지 못했어요.' }
 & $csc.FullName /nologo /codepage:65001 /optimize+ /target:winexe `
   "/out:$out\독하닭 키우기.exe" `
   /r:System.Windows.Forms.dll /r:System.Drawing.dll `
+  "/resource:$(Join-Path $here 'src\egg.png'),egg.png" `
   (Join-Path $here 'src\Launcher.cs')
 if ($LASTEXITCODE -ne 0) { throw '빌드 실패' }
 

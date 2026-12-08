@@ -28,6 +28,21 @@ static class Launcher
     static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern int GetClassName(IntPtr hWnd, StringBuilder text, int count);
+    delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+    [DllImport("user32.dll")]
+    static extern bool EnumWindows(EnumWindowsProc cb, IntPtr lParam);
+    [DllImport("user32.dll")]
+    static extern bool IsWindowVisible(IntPtr hWnd);
+    [DllImport("user32.dll")]
+    static extern bool ShowWindow(IntPtr hWnd, int cmd);
+    [DllImport("user32.dll")]
+    static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")]
+    static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
+    [DllImport("user32.dll")]
+    static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
 
     const string AppName = "독하닭 키우기";
     const int FirstPort = 17321, LastPort = 17360;
@@ -53,6 +68,15 @@ static class Launcher
     static int persistCounter;
     static InputCounter counter; // 창이 내려가 있어도 입력 횟수를 받는 보이지 않는 창
 
+    // 위젯: 항상 맨 위에 떠 있는 작은 알. 위젯 모드에서는 큰 게임 창이 없을 때 알이 떠요.
+    static EggWidget widget;
+    static HotkeyWindow hotkey;
+    static string widgetPath;
+    static bool widgetMode;             // 위젯 모드인지 (data\widget.txt에 기억해요)
+    static bool hiddenAll;              // Shift + \ 로 모든 창을 숨긴 상태인지
+    static List<IntPtr> hiddenWindows = new List<IntPtr>();
+    static DateTime openingUntil = DateTime.MinValue;   // 큰 창이 열리는 중에는 알을 다시 띄우지 않아요
+
     [STAThread]
     static void Main()
     {
@@ -61,6 +85,7 @@ static class Launcher
         savePath = Path.Combine(dataDir, "save.json");
         pendingPath = Path.Combine(dataDir, "pending.txt");
         runPath = Path.Combine(dataDir, "running.txt");
+        widgetPath = Path.Combine(dataDir, "widget.txt");
         indexPath = Path.Combine(baseDir, "index.html");
 
         if (!File.Exists(indexPath) && !TryUpdate(8000))   // 게임 파일이 없으면 인터넷에서 한 번 받아 봐요
@@ -125,6 +150,7 @@ static class Launcher
         tray.Text = AppName;
         ContextMenuStrip menu = new ContextMenuStrip();
         menu.Items.Add("게임 열기", null, delegate { OpenGame(); });
+        menu.Items.Add("위젯(알)으로 보기", null, delegate { EnterWidgetMode(); });
         menu.Items.Add("업데이트 확인", null, delegate
         {
             ThreadPool.QueueUserWorkItem(delegate { updateNotice = TryUpdate(15000) ? 1 : (lastCheckOk ? 2 : 3); });
@@ -136,6 +162,11 @@ static class Launcher
         tray.Visible = true;
         tray.ShowBalloonTip(6000, AppName, "게임 창을 닫거나 내려도 여기 닭 아이콘이 켜져 있으면, 다른 프로그램에서 클릭하고 타자 치는 만큼 경험치가 쌓여요.", ToolTipIcon.Info);
         counter = new InputCounter();
+        widget = new EggWidget();
+        IntPtr created = widget.Handle;     // 다른 스레드에서 BeginInvoke 할 수 있게 창을 미리 만들어 둬요
+        LoadWidget();
+        hotkey = new HotkeyWindow();
+        if (!hotkey.Ok) tray.ShowBalloonTip(6000, AppName, "다른 프로그램이 Shift + \\ 를 쓰고 있어서 숨기기 단축키를 켜지 못했어요.", ToolTipIcon.Warning);
 
         System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         timer.Interval = 1000;
@@ -145,6 +176,9 @@ static class Launcher
         Application.ApplicationExit += delegate
         {
             timer.Stop();
+            if (hiddenAll) ToggleHidden();  // 숨겨 둔 게임 창은 꼭 다시 보이게 하고 꺼요
+            hotkey.Dispose();
+            SaveWidget();
             counter.Dispose();
             SavePending();
             try { File.Delete(runPath); } catch (Exception) { }
@@ -156,8 +190,289 @@ static class Launcher
         ComputeVersion();
         updateTimer = new System.Threading.Timer(delegate { if (TryUpdate(15000)) updateNotice = 1; },
             null, TimeSpan.FromHours(UpdateEveryHours), TimeSpan.FromHours(UpdateEveryHours));
-        OpenGame();
+        if (!widgetMode) OpenGame();       // 위젯 모드로 끝냈으면 알만 띄워요
+        Tick();
         Application.Run();
+    }
+
+    /* ---------- 위젯(알) ---------- */
+    static void LoadWidget()
+    {
+        Point at = Point.Empty;
+        bool hasPos = false;
+        try
+        {
+            string[] p = File.ReadAllText(widgetPath).Trim().Split(' ');
+            int x, y;
+            if (p.Length > 0) widgetMode = p[0] == "1";
+            if (p.Length > 2 && int.TryParse(p[1], out x) && int.TryParse(p[2], out y)) { at = new Point(x, y); hasPos = true; }
+        }
+        catch (Exception) { }
+        // 처음이거나 모니터 밖이면 화면 오른쪽 아래쪽에 둬요
+        bool onScreen = false;
+        if (hasPos) foreach (Screen sc in Screen.AllScreens) if (sc.WorkingArea.Contains(new Rectangle(at, widget.Size))) onScreen = true;
+        if (!onScreen)
+        {
+            Rectangle wa = Screen.PrimaryScreen.WorkingArea;
+            at = new Point(wa.Right - widget.Width - 24, wa.Bottom - widget.Height - 24);
+        }
+        widget.Location = at;
+    }
+    static void SaveWidget()
+    {
+        try { File.WriteAllText(widgetPath, (widgetMode ? "1" : "0") + " " + widget.Left + " " + widget.Top); } catch (Exception) { }
+    }
+    static void EnterWidgetMode()       // 큰 창을 닫고 알로 바꿔요
+    {
+        if (hiddenAll) ToggleHidden();
+        widgetMode = true;
+        SaveWidget();
+        foreach (IntPtr h in FindGameWindows(false)) PostMessage(h, 0x0010 /* WM_CLOSE */, IntPtr.Zero, IntPtr.Zero);
+        openingUntil = DateTime.MinValue;
+        widget.Show();
+        KeepOnTop();
+    }
+    static void OpenFromWidget()        // 알을 더블클릭하면 큰 창을 열어요
+    {
+        widget.Hide();
+        openingUntil = DateTime.Now.AddSeconds(8);
+        OpenGame();
+    }
+    static void LeaveWidgetMode()
+    {
+        widgetMode = false;
+        SaveWidget();
+        OpenFromWidget();
+    }
+    static void KeepOnTop()             // 다른 프로그램이 "맨 위"를 가져가도 알이 다시 맨 위로 와요
+    {
+        if (widget.Visible) SetWindowPos(widget.Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200);
+    }
+    static void UpdateWidget()
+    {
+        if (!widgetMode || hiddenAll) { if (widget.Visible) widget.Hide(); return; }
+        if (FindGameWindows(true).Count > 0) { if (widget.Visible) widget.Hide(); openingUntil = DateTime.MinValue; return; }
+        if (DateTime.Now < openingUntil) return;
+        if (!widget.Visible) widget.Show();
+        KeepOnTop();
+    }
+    /* Shift + \ : 게임 창과 알을 모두 숨기고, 다시 누르면 다시 보여요 */
+    static void ToggleHidden()
+    {
+        if (!hiddenAll)
+        {
+            hiddenWindows = FindGameWindows(true);
+            foreach (IntPtr h in hiddenWindows) ShowWindow(h, 0 /* SW_HIDE */);
+            widget.Hide();
+            hiddenAll = true;
+        }
+        else
+        {
+            foreach (IntPtr h in hiddenWindows) ShowWindow(h, 8 /* SW_SHOWNA */);
+            hiddenWindows.Clear();
+            hiddenAll = false;
+            openingUntil = DateTime.MinValue;
+            UpdateWidget();
+        }
+    }
+    /* 게임 큰 창 찾기: 제목이 정확히 "독하닭 키우기"인 Edge 앱 창 (인터넷 창의 탭은 제목 뒤에 " - Microsoft Edge"가 붙어서 빠져요) */
+    static List<IntPtr> FindGameWindows(bool visibleOnly)
+    {
+        List<IntPtr> found = new List<IntPtr>();
+        uint me = (uint)Process.GetCurrentProcess().Id;
+        EnumWindows(delegate (IntPtr h, IntPtr l)
+        {
+            if (visibleOnly && !IsWindowVisible(h)) return true;
+            uint pid;
+            GetWindowThreadProcessId(h, out pid);
+            if (pid == me) return true;
+            StringBuilder sb = new StringBuilder(256);
+            GetWindowText(h, sb, sb.Capacity);
+            if (sb.ToString() != AppName) return true;
+            StringBuilder cls = new StringBuilder(64);
+            GetClassName(h, cls, cls.Capacity);
+            if (cls.ToString().StartsWith("Chrome_WidgetWin")) found.Add(h);
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
+
+    sealed class HotkeyWindow : NativeWindow, IDisposable
+    {
+        [DllImport("user32.dll")]
+        static extern bool RegisterHotKey(IntPtr hWnd, int id, uint mods, uint vk);
+        [DllImport("user32.dll")]
+        static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+        public readonly bool Ok;
+        public HotkeyWindow()
+        {
+            CreateHandle(new CreateParams());
+            Ok = RegisterHotKey(Handle, 1, 0x0004 /* Shift */ | 0x4000 /* 꾹 눌러도 한 번 */, 0xDC /* \ 키 (₩) */);
+        }
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0x0312 /* WM_HOTKEY */) ToggleHidden();
+            base.WndProc(ref m);
+        }
+        public void Dispose() { UnregisterHotKey(Handle, 1); DestroyHandle(); }
+    }
+
+    /* 위젯: 게임의 LV1 알(🥚) 모양. 글자나 막대 없이 알만 보여요.
+       가장자리가 부드럽게 보이도록 "투명도가 있는 창(layered window)"으로 그려요. 알 바깥의 투명한 곳은 클릭이 아래 창으로 지나가요. */
+    sealed class EggWidget : Form
+    {
+        [StructLayout(LayoutKind.Sequential)] struct PT { public int x, y; public PT(int a, int b) { x = a; y = b; } }
+        [StructLayout(LayoutKind.Sequential)] struct SZ { public int cx, cy; public SZ(int a, int b) { cx = a; cy = b; } }
+        [StructLayout(LayoutKind.Sequential, Pack = 1)] struct BLEND { public byte op, flags, alpha, format; }
+        [DllImport("user32.dll")] static extern bool UpdateLayeredWindow(IntPtr hwnd, IntPtr hdcDst, ref PT dst, ref SZ size, IntPtr hdcSrc, ref PT src, int key, ref BLEND blend, int flags);
+        [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr hwnd);
+        [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr hwnd, IntPtr dc);
+        [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr dc);
+        [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr dc);
+        [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr obj);
+        [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr obj);
+
+        const int W = 60, H = 82;
+        static Image eggImage;              // 게임의 LV1 알(🥚) 그림 (exe 안에 넣어 둔 egg.png)
+        static Image EggImage()
+        {
+            if (eggImage == null)
+            {
+                try
+                {
+                    using (Stream st = typeof(EggWidget).Assembly.GetManifestResourceStream("egg.png"))
+                        if (st != null) eggImage = new Bitmap(Image.FromStream(st));
+                }
+                catch (Exception) { }
+            }
+            return eggImage;
+        }
+        Point downAt, startLoc;
+        bool pressed, moved;
+
+        public EggWidget()
+        {
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            TopMost = true;
+            StartPosition = FormStartPosition.Manual;
+            Size = new Size(W, H);
+            Text = AppName + " 위젯";        // 이름이 "독하닭 키우기"로 시작해서, 알을 누른 건 경험치로 세지 않아요
+            ToolTip tip = new ToolTip();
+            tip.SetToolTip(this, "더블클릭: 큰 창 열기\n끌어서 옮기기\nShift + \\ : 숨기기 / 다시 보이기\n오른쪽 클릭: 메뉴");
+            ContextMenuStrip m = new ContextMenuStrip();
+            m.Items.Add("큰 창 열기", null, delegate { OpenFromWidget(); });
+            m.Items.Add("위젯 끄기 (큰 창으로만 보기)", null, delegate { LeaveWidgetMode(); });
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add("종료 (경험치 쌓기 멈춤)", null, delegate { Application.Exit(); });
+            ContextMenuStrip = m;
+            DoubleClick += delegate { OpenFromWidget(); };
+        }
+        protected override bool ShowWithoutActivation { get { return true; } }
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams cp = base.CreateParams;
+                cp.ExStyle |= 0x00080000 | 0x00000080 | 0x00000008;   // 투명도 있는 창, 작업 표시줄·Alt+Tab에 안 보이게, 맨 위
+                return cp;
+            }
+        }
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); DrawEgg(); }
+        protected override void OnShown(EventArgs e) { base.OnShown(e); DrawEgg(); }
+        protected override void OnLocationChanged(EventArgs e) { base.OnLocationChanged(e); }
+
+        static System.Drawing.Drawing2D.GraphicsPath EggPath(RectangleF r)
+        {
+            System.Drawing.Drawing2D.GraphicsPath p = new System.Drawing.Drawing2D.GraphicsPath();
+            PointF[] pts = new PointF[120];
+            float cx = r.X + r.Width / 2, cy = r.Y + r.Height * 0.56f, rx = r.Width / 2, ry = r.Height / 2;
+            for (int i = 0; i < pts.Length; i++)
+            {
+                double t = 2 * Math.PI * i / pts.Length;
+                double s = Math.Sin(t);                       // 위는 좁고 길게, 아래는 넓고 둥글게
+                double y = s < 0 ? s * ry * 1.12 : s * ry * 0.88;
+                pts[i] = new PointF(cx + (float)(Math.Cos(t) * rx * (0.86 + 0.14 * s)), cy + (float)y);
+            }
+            p.AddClosedCurve(pts, 0.3f);
+            return p;
+        }
+        void DrawEgg()
+        {
+            if (!IsHandleCreated) return;
+            using (Bitmap bmp = new Bitmap(W, H, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+            {
+                using (Graphics g = Graphics.FromImage(bmp))
+                {
+                    g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                    g.Clear(Color.Transparent);
+                    g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                    // 바닥 그림자
+                    using (SolidBrush sh = new SolidBrush(Color.FromArgb(55, 0, 0, 0))) g.FillEllipse(sh, 13, H - 8, W - 26, 6);
+                    Image img = EggImage();
+                    if (img != null) g.DrawImage(img, new Rectangle(2, 0, W - 4, H - 6));
+                    else DrawFallbackEgg(g);
+                }
+                PushToScreen(bmp);
+            }
+        }
+        static void DrawFallbackEgg(Graphics g)     // 그림을 못 읽으면 비슷한 알을 직접 그려요
+        {
+                    RectangleF r = new RectangleF(4, 2, W - 8, H - 9);
+                    using (System.Drawing.Drawing2D.GraphicsPath p = EggPath(r))
+                    {
+                        using (System.Drawing.Drawing2D.PathGradientBrush b = new System.Drawing.Drawing2D.PathGradientBrush(p))
+                        {
+                            b.CenterPoint = new PointF(r.X + r.Width * 0.38f, r.Y + r.Height * 0.35f);
+                            b.CenterColor = Color.FromArgb(255, 250, 206, 150);
+                            b.SurroundColors = new Color[] { Color.FromArgb(255, 214, 132, 82) };
+                            g.FillPath(b, p);
+                        }
+                    }
+        }
+        void PushToScreen(Bitmap bmp)
+        {
+                IntPtr screen = GetDC(IntPtr.Zero), mem = CreateCompatibleDC(screen);
+                IntPtr hbmp = bmp.GetHbitmap(Color.FromArgb(0)), old = SelectObject(mem, hbmp);
+                try
+                {
+                    PT dst = new PT(Left, Top), src = new PT(0, 0);
+                    SZ size = new SZ(W, H);
+                    BLEND bl = new BLEND();
+                    bl.op = 0; bl.flags = 0; bl.alpha = 255; bl.format = 1;   // 그림의 투명도를 그대로 써요
+                    UpdateLayeredWindow(Handle, screen, ref dst, ref size, mem, ref src, 0, ref bl, 2);
+                }
+                finally
+                {
+                    SelectObject(mem, old);
+                    DeleteObject(hbmp);
+                    DeleteDC(mem);
+                    ReleaseDC(IntPtr.Zero, screen);
+                }
+        }
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (e.Button != MouseButtons.Left) return;
+            pressed = true; moved = false;
+            downAt = Cursor.Position; startLoc = Location;
+        }
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            if (!pressed) return;
+            Point now = Cursor.Position;
+            int dx = now.X - downAt.X, dy = now.Y - downAt.Y;
+            if (!moved && Math.Abs(dx) + Math.Abs(dy) < 4) return;
+            moved = true;
+            Location = new Point(startLoc.X + dx, startLoc.Y + dy);
+        }
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            if (pressed && moved) SaveWidget();
+            pressed = false;
+        }
     }
 
     /* ---------- 입력 한 번이 들어올 때마다 (InputCounter가 불러요) ---------- */
@@ -198,6 +513,7 @@ static class Launcher
         }
         string text = AppName + (shown > 0 ? " - 쌓인 경험치 " + shown : "");
         if (tray.Text != text) tray.Text = text;
+        UpdateWidget();
         int notice = Interlocked.Exchange(ref updateNotice, 0);
         if (notice == 1) tray.ShowBalloonTip(5000, AppName, "새 버전으로 업데이트했어요. 열려 있는 게임 창도 곧 새 버전으로 바뀌어요.", ToolTipIcon.Info);
         else if (notice == 2) tray.ShowBalloonTip(4000, AppName, "이미 최신 버전이에요.", ToolTipIcon.Info);
@@ -366,7 +682,16 @@ static class Launcher
         }
     }
     /* ---------- 게임 창 열기: Edge 앱 창, 없으면 기본 브라우저 ---------- */
-    static void OpenGame() { OpenUrl("http://127.0.0.1:" + port + "/?t=" + token); }
+    static void OpenGame()
+    {
+        if (hiddenAll)                  // 숨겨 둔 창이 있으면 새로 열지 않고 다시 보여 줘요
+        {
+            bool had = hiddenWindows.Count > 0;
+            ToggleHidden();
+            if (had) return;
+        }
+        OpenUrl("http://127.0.0.1:" + port + "/?t=" + token);
+    }
     static string ReadRunningUrl()
     {
         try
@@ -488,7 +813,12 @@ static class Launcher
                         if (pending > 0 || pendingClicks > 0 || pendingKeys > 0) { pending = 0; pendingClicks = 0; pendingKeys = 0; dirty = true; }
                         if (dirty) SavePendingLocked();
                     }
-                    Send(s, 200, "application/json", "{\"pending\":" + give + ",\"clicks\":" + giveClicks + ",\"keys\":" + giveKeys + ",\"ver\":\"" + gameVersion + "\"}");
+                    Send(s, 200, "application/json", "{\"pending\":" + give + ",\"clicks\":" + giveClicks + ",\"keys\":" + giveKeys + ",\"ver\":\"" + gameVersion + "\",\"widget\":true}");
+                }
+                else if (method == "POST" && path == "/api/widget")   // 게임 메뉴의 [위젯으로]
+                {
+                    Send(s, 200, "application/json", "{\"ok\":true}");
+                    widget.BeginInvoke((MethodInvoker)delegate { SaveWidget(); EnterWidgetMode(); });
                 }
                 else Send(s, 404, "text/plain", "not found");
             }

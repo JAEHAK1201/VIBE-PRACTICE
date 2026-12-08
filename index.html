@@ -155,6 +155,12 @@ body[data-level="5"] { --bar: var(--yellow); }
 .dex-card.locked { background: #3a2a66; color: #9d8bc9; }
 .dex-card.locked .fbox { filter: brightness(0); }
 .dex-card.fresh { animation: blink .4s step-end 6; outline: 3px solid var(--yellow); }
+/* 보관함 */
+.store-card { cursor: pointer; font: inherit; }
+.store-card:hover, .store-card:focus-visible { background: var(--yellow); }
+.store-card .cnt { font-size: 15px; }
+.store-empty { grid-column: 1 / -1; color: #9d8bc9; font-size: 15px; }
+.pop { position: fixed; z-index: 30; }
 /* 랭킹 창 */
 .rank-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
 .rank-tab[aria-pressed="true"] { background: var(--yellow); }
@@ -442,14 +448,16 @@ body[data-level="5"] { --bar: var(--yellow); }
     </div>
     <div class="hud-right">
       <div class="yard noxp" id="stats" title="지금까지 친 타자 수와 클릭 수 (무설치 앱에서는 다른 프로그램에서 한 것도 포함)">
-        <span><b>타자</b><i id="keyTotal">0</i></span><span><b>클릭</b><i id="clickTotal">0</i></span>
+        <span><b>타자</b><i id="keyTotal">0</i></span><span><b>클릭</b><i id="clickTotal">0</i></span><span><b>LV5</b><i id="lv5Total">0</i></span>
       </div>
       <button class="btn small noxp" id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false">메뉴</button>
     </div>
   </div>
   <div class="menu noxp" id="menu" hidden>
     <button class="btn" id="dexBtn" type="button">도감 <span id="dexCount"></span></button>
+    <button class="btn" id="storeBtn" type="button">보관함 <span id="storeCount"></span></button>
     <button class="btn" id="rankBtn" type="button">랭킹</button>
+    <button class="btn" id="widgetBtn" type="button" hidden>위젯으로</button>
     <button class="btn" id="switchBtn" type="button">닉네임 바꾸기</button>
     <button class="btn" id="resetBtn" type="button">처음부터 다시</button>
   </div>
@@ -496,6 +504,21 @@ body[data-level="5"] { --bar: var(--yellow); }
   </div>
 </div>
 
+<!-- 보관함 -->
+<div class="overlay dialog noxp" id="storeScreen" role="dialog" aria-modal="true" aria-labelledby="storeTitle" hidden>
+  <div class="panel dex-box">
+    <div class="dex-head">
+      <h2 id="storeTitle">보관함 <span id="storeInfo"></span></h2>
+      <button class="btn small" type="button" id="storeClose">닫기</button>
+    </div>
+    <p class="rank-msg" id="storeMsg" aria-live="polite"></p>
+    <div class="dex-grid" id="storeGrid"></div>
+    <p class="note">닭을 누르면 마당으로 한 마리씩 나가요. 마당에는 LV5 닭이 10마리까지 있을 수 있어요. 마당의 닭을 오른쪽 클릭(휴대폰은 꾹 누르기)하면 [제거하기]로 보관함에 넣을 수 있어요.</p>
+  </div>
+</div>
+<!-- 마당의 닭 오른쪽 클릭 메뉴 -->
+<div class="pop noxp" id="pop" hidden><button class="btn small" type="button" id="popRemove">제거하기</button></div>
+
 <!-- 랭킹 -->
 <div class="overlay dialog noxp" id="rankScreen" role="dialog" aria-modal="true" aria-labelledby="rankTitle" hidden>
   <div class="panel dex-box">
@@ -538,7 +561,7 @@ const RARE_CHANCE = 1 / 5;              // 병아리가 될 때 희귀 색(보�
 const TWIN_CHANCE = 1 / 3;              // 레벨 5가 될 때 알이 2개(쌍란) 나올 확률. 아니면 1개
 const MAX_BROOD = 6;                    // 저장된 기록에서 불러올 수 있는 알의 최대 수 (예전 버전에서 늘어난 알을 지키려고 남겨 둬요)
 const KEYS_PER_XP = 3;                  // 키보드를 몇 번 눌러야 경험치 1이 오르는지
-const MAX_NPC = 100;                    // 화면에 한꺼번에 보이는 닭의 최대 수 (키운 수는 계속 쌓여요)
+const FIELD_MAX = 10;                   // 마당(화면)에 둘 수 있는 LV5 닭 수. 넘치면 보관함으로 가요 (자라는 알·병아리는 세지 않아요)
 /* 랭킹: 구글 시트(Apps Script 웹 앱) 주소. 시트 코드는 ranking/Code.gs 에 있어요 */
 const RANK_URL = 'https://script.google.com/macros/s/AKfycbygH5pJT9obaf54r9T8JMHpzQcONtKGk721G31oay9eoIDVbv1UUKquxwAIRRYlfBfd/exec';
 const RANK_EVERY_SEC = 60;              // 몇 초마다 늘어난 기록을 랭킹에 보낼지
@@ -578,8 +601,15 @@ function discoverChain(s, level, k, c) { // 이 닭이 거쳐 온 단계를 모�
    각자 다른 건 c(0 보통, 1 희귀 색)와 k(레벨 5 종류 번호, -1 = 아직 없음)뿐이에요 */
 const newEgg = () => ({ k: -1, c: 0 });
 function freshState() {                 // eggs: 레벨 5가 되면 낳을 알 수 / flock: 다 키운 닭들 / dex: 도감 / keys, clicks: 누적 타자·클릭 수
-  return { level: 1, xp: 0, tap: 0, coop: 0, eggs: 0, keys: 0, clicks: 0, brood: [newEgg()], flock: [], dex: [dexKey(1, -1, 0)], rank: freshRank() };
+  return { level: 1, xp: 0, tap: 0, coop: 0, eggs: 0, keys: 0, clicks: 0, brood: [newEgg()], flock: [], store: {}, dex: [dexKey(1, -1, 0)], rank: freshRank() };
 }
+/* 보관함(store): 'k:c'(종류:색) → 마리 수. 마당(flock)과 보관함을 합치면 키운 LV5 닭 수(coop)와 같아요 */
+function storeAdd(s, k, c, n) {
+  const key = k + ':' + c;
+  s.store[key] = (s.store[key] || 0) + n;
+  if (s.store[key] <= 0) delete s.store[key];
+}
+function storeTotal(s) { return Object.values(s.store).reduce((a, b) => a + b, 0); }
 /* 랭킹 정보: on 참여 여부(기본 참여), id 이 기록만의 비밀 번호, keys/clicks/lv5 지금까지 랭킹에 보낸 양, joined 등록됐는지 */
 function newRankId() {
   const a = new Uint8Array(16);
@@ -618,10 +648,10 @@ function keyOnce(s) {                   // 키보드 입력: 3번에 경험치 1
 }
 function hatchNext(s) {                 // 레벨 5가 되면 다 큰 닭들은 마당으로 가고, 낳은 알들로 다시 시작
   for (const b of s.brood) {
-    s.flock.push({ k: b.k, c: b.c });
+    if (s.flock.length < FIELD_MAX) s.flock.push({ k: b.k, c: b.c });
+    else storeAdd(s, b.k, b.c, 1);      // 마당이 꽉 차면 보관함으로
     s.coop += 1;
   }
-  while (s.flock.length > MAX_NPC) s.flock.shift();
   const eggs = Math.max(1, Math.min(2, s.eggs || 1));
   s.brood = Array.from({ length: eggs }, newEgg);
   s.eggs = 0;
@@ -635,7 +665,7 @@ function hatchNext(s) {                 // 레벨 5가 되면 다 큰 닭들은 
 function snapshotOf(s) {
   const c = {
     level: s.level, xp: s.xp, tap: s.tap, coop: s.coop, eggs: s.eggs, keys: s.keys, clicks: s.clicks, rank: Object.assign({}, s.rank),
-    brood: s.brood.map((b) => ({ k: b.k, c: b.c })), flock: s.flock.slice(), dex: s.dex.slice()
+    brood: s.brood.map((b) => ({ k: b.k, c: b.c })), flock: s.flock.slice(), store: Object.assign({}, s.store), dex: s.dex.slice()
   };
   if (c.level >= MAX_LEVEL) hatchNext(c);
   return c;
@@ -667,8 +697,20 @@ function normalizeSaved(d) {
   else if (d.v === 2) s.brood = [look({ k: d.kind, c: d.color })];
   if (!s.brood.length) s.brood = [newEgg()];
   if (!old && Array.isArray(d.dex)) s.dex = DEX_KEYS.filter((key) => d.dex.includes(key));
-  if (!old && Array.isArray(d.flock)) s.flock = d.flock.slice(-MAX_NPC).map(look);
-  while (s.flock.length < Math.min(s.coop, MAX_NPC)) s.flock.unshift({ k: -1, c: 0 });
+  s.store = {};
+  if (!old && d.store && typeof d.store === 'object') {
+    for (const key of Object.keys(d.store)) {
+      const m = /^(-1|\d):([01])$/.exec(key);
+      if (m && Number(m[1]) < TYPES.length) storeAdd(s, Number(m[1]), Number(m[2]), toInt(d.store[key], 0, 99999));
+    }
+  }
+  let all = (!old && Array.isArray(d.flock)) ? d.flock.slice(-99999).map(look) : [];
+  while (all.length > FIELD_MAX) { const f = all.shift(); storeAdd(s, f.k, f.c, 1); }   // 예전 기록: 마당에 넘치는 닭은 보관함으로
+  s.flock = all;
+  // 마당 + 보관함이 키운 수보다 적으면(예전 버전에서 화면에서 빠진 닭들) 보통 큰 닭으로 보관함에 채워요
+  const missing = s.coop - s.flock.length - storeTotal(s);
+  if (missing > 0) storeAdd(s, -1, 0, missing);
+  else if (missing < 0) s.coop = s.flock.length + storeTotal(s);
   for (const b of s.brood) {
     if (s.level < 2) b.c = 0;
     if (s.level < MAX_LEVEL) b.k = -1;
@@ -714,6 +756,10 @@ const ACC = {
 function nameOf(level, look) {
   const base = level >= MAX_LEVEL && look.k >= 0 ? TYPES[look.k].name : STAGES[level].name;
   return (level >= 2 && look.c === 1 ? '희귀 ' : '') + base;
+}
+function withObj(word) {                // "닌자닭을", "병아리를"
+  const code = word.charCodeAt(word.length - 1) - 0xAC00;
+  return word + (code >= 0 && code < 11172 && code % 28 ? '을' : '를');
 }
 function withRo(word) {                 // "병아리로", "닌자닭으로"처럼 받침에 맞춰 붙여요
   const code = word.charCodeAt(word.length - 1) - 0xAC00;
@@ -936,7 +982,7 @@ function makeChar(level, kind, at, look) {
   el.appendChild(pos);
   field.appendChild(el);
   const c = {
-    el, pos, body, pet, face, acc, mark, tag, kind, lookKey: '',
+    el, pos, body, pet, face, acc, mark, tag, kind, lookKey: '', look: look || { k: -1, c: 0 },
     x: at ? at.x : rand(minX, maxX),
     y: at ? at.y : rand(minY, maxY),
     tx: 0, ty: 0, v: kind === 'me' ? 30 : rand(38, 60),
@@ -972,12 +1018,18 @@ function graduate() {
     const at = { x: clamp(p.x + (i < spots.length ? 0 : rand(-40, 40)), minX, maxX), y: clamp(p.y + rand(-10, 10), minY, maxY) };
     return makeChar(state.level, 'me', at, b);
   });
-  let npcs = chars.filter((x) => x.kind === 'npc');
-  while (npcs.length > MAX_NPC) {       // 너무 많아지면 가장 오래된 닭을 화면에서만 치워요
-    npcs[0].el.remove();
-    chars.splice(chars.indexOf(npcs[0]), 1);
-    npcs = npcs.slice(1);
+  // 마당이 꽉 차서 보관함으로 간 닭은 화면에서 빼요 (방금 다 큰 닭들이 맨 뒤에 있어요)
+  const npcs = chars.filter((x) => x.kind === 'npc');
+  for (let i = npcs.length - 1; i >= state.flock.length; i--) {
+    const c = npcs[i];
+    const r = c.pet.getBoundingClientRect();
+    spawnFloat(r.left + r.width / 2, r.top, '보관함으로!');
+    removeChar(c);
   }
+}
+function removeChar(c) {
+  c.el.remove();
+  chars.splice(chars.indexOf(c), 1);
 }
 
 /* ---------- 월드 만들기/지우기 ---------- */
@@ -993,7 +1045,7 @@ function clearWorld() {
 }
 function buildWorld() {
   measure();
-  for (const f of state.flock) makeChar(MAX_LEVEL, 'npc', null, f);
+  for (const f of state.flock) makeChar(MAX_LEVEL, 'npc', null, { k: f.k, c: f.c });
   const n = state.brood.length;
   mine = state.brood.map((b, i) => makeChar(state.level, 'me', {
     x: minX + (maxX - minX) * (i + 1) / (n + 1),
@@ -1034,7 +1086,9 @@ function render() {
 
   keyTotalEl.textContent = shortNum(state.keys);
   clickTotalEl.textContent = shortNum(state.clicks);
-  $('stats').setAttribute('aria-label', '누적 타자 ' + state.keys + '번, 클릭 ' + state.clicks + '번');
+  $('lv5Total').textContent = shortNum(state.coop);
+  $('stats').setAttribute('aria-label', '누적 타자 ' + state.keys + '번, 클릭 ' + state.clicks + '번, 키운 LV5 닭 ' + state.coop + '마리');
+  $('storeCount').textContent = storeTotal(state) ? String(storeTotal(state)) : '';
   dexCount.textContent = state.dex.length + '/' + DEX.length;
   menuBtn.classList.toggle('has-new', newFound.length > 0);
   dexBtn.classList.toggle('has-new', newFound.length > 0);
@@ -1245,6 +1299,121 @@ rankToggle.addEventListener('click', async () => {
 });
 setInterval(rankSubmit, RANK_EVERY_SEC * 1000);
 
+/* ---------- 보관함 ----------
+   마당에는 LV5 닭이 FIELD_MAX(10)마리까지. 오른쪽 클릭 → [제거하기]로 보관함에 넣고, 보관함에서 눌러서 다시 꺼내요 */
+const storeScreen = $('storeScreen'), storeGrid = $('storeGrid'), storeInfo = $('storeInfo'), storeMsg = $('storeMsg'), storeClose = $('storeClose');
+const pop = $('pop'), popRemove = $('popRemove');
+let popChar = null;
+function storeCard(key, n) {
+  const [k, c] = key.split(':').map(Number);
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'dex-card store-card';
+  const pet = document.createElement('div');
+  pet.className = 'pet';
+  const fbox = document.createElement('span');
+  fbox.className = 'fbox';
+  const face = document.createElement('span');
+  face.className = 'face';
+  const acc = document.createElement('span');
+  acc.className = 'acc';
+  fbox.append(face, acc);
+  pet.appendChild(fbox);
+  applyLook({ face, pet, acc, lookKey: '' }, MAX_LEVEL, { k, c });
+  const nm = document.createElement('span');
+  nm.className = 'nm';
+  nm.textContent = nameOf(MAX_LEVEL, { k, c });
+  const cnt = document.createElement('span');
+  cnt.className = 'cnt';
+  cnt.textContent = '× ' + n;
+  card.append(pet, nm, cnt);
+  card.setAttribute('aria-label', nameOf(MAX_LEVEL, { k, c }) + ' ' + n + '마리, 눌러서 마당으로 꺼내기');
+  card.addEventListener('click', () => takeOut(k, c));
+  return card;
+}
+function drawStore() {
+  storeInfo.textContent = '(마당 ' + state.flock.length + '/' + FIELD_MAX + ' · 보관 ' + storeTotal(state) + '마리)';
+  const order = (key) => { const [k, c] = key.split(':').map(Number); return (k < 0 ? 99 : k) * 2 + c; };
+  const keys = Object.keys(state.store).filter((key) => state.store[key] > 0).sort((a, b) => order(a) - order(b));
+  if (!keys.length) {
+    const p = document.createElement('p');
+    p.className = 'store-empty';
+    p.textContent = '보관함이 비어 있어요.';
+    storeGrid.replaceChildren(p);
+  } else {
+    storeGrid.replaceChildren(...keys.map((key) => storeCard(key, state.store[key])));
+  }
+}
+function takeOut(k, c) {
+  if (state.flock.length >= FIELD_MAX) {
+    storeMsg.textContent = '마당이 꽉 찼어요 (' + FIELD_MAX + '마리). 마당의 닭을 오른쪽 클릭해서 먼저 보관함에 넣어 주세요.';
+    return;
+  }
+  if (!state.store[k + ':' + c]) return;
+  storeAdd(state, k, c, -1);
+  const look = { k, c };
+  state.flock.push(look);
+  makeChar(MAX_LEVEL, 'npc', null, { k, c });
+  storeMsg.textContent = withObj(nameOf(MAX_LEVEL, look)) + ' 마당으로 꺼냈어요.';
+  save();
+  render();
+  drawStore();
+}
+function openStore() {
+  storeMsg.textContent = '';
+  drawStore();
+  storeScreen.hidden = false;
+  storeClose.focus();
+}
+function closeStore() { storeScreen.hidden = true; }
+$('storeBtn').addEventListener('click', () => { closeMenu(); openStore(); });
+storeClose.addEventListener('click', closeStore);
+storeScreen.addEventListener('click', (e) => { if (e.target === storeScreen) closeStore(); });
+
+/* 마당의 LV5 닭 오른쪽 클릭 → [제거하기] (자라는 중인 알·병아리는 빼지 않아요) */
+function npcAt(x, y) {
+  for (let i = chars.length - 1; i >= 0; i--) {
+    const c = chars[i];
+    if (c.kind !== 'npc') continue;
+    const r = c.pet.getBoundingClientRect();
+    if (x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 4 && y <= r.bottom + 4) return c;
+  }
+  return null;
+}
+function closePop() {
+  if (popChar) popChar.pause = 0.5;     // 멈춰 있던 닭이 다시 걸어요
+  pop.hidden = true;
+  popChar = null;
+}
+field.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  if (inputBlocked() || locked) return;
+  const c = npcAt(e.clientX, e.clientY);
+  if (!c) { closePop(); return; }
+  closePop();
+  popChar = c;
+  c.pause = 999;                        // 메뉴가 떠 있는 동안 그 닭은 멈춰 있어요
+  pop.hidden = false;
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  pop.style.left = Math.min(window.innerWidth - w - 4, Math.max(4, e.clientX - w / 2)) + 'px';
+  pop.style.top = Math.max(4, e.clientY - h - 10) + 'px';
+});
+popRemove.addEventListener('click', () => {
+  const c = popChar;
+  closePop();
+  if (!c || !chars.includes(c) || c.kind !== 'npc') return;
+  const i = state.flock.findIndex((f) => f.k === c.look.k && f.c === c.look.c);
+  if (i < 0) return;
+  state.flock.splice(i, 1);
+  storeAdd(state, c.look.k, c.look.c, 1);
+  const r = c.pet.getBoundingClientRect();
+  spawnFloat(r.left + r.width / 2, r.top, '보관함으로!');
+  removeChar(c);
+  save();
+  render();
+});
+document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target)) closePop(); }, true);
+
 /* ---------- 효과 ---------- */
 function anchor(c) {
   const p = (c || mine[0]).pet.getBoundingClientRect();
@@ -1347,7 +1516,7 @@ function onLevelUp(level, found) {
 
 /* ---------- 입력: 클릭/터치는 화면 어디든 경험치 1, 키보드는 3번에 1 ---------- */
 function inputBlocked() {               // 시작 화면이나 확인 창이 떠 있으면 경험치를 세지 않아요
-  return !started || !startScreen.hidden || !confirmScreen.hidden || !dexScreen.hidden || !rankScreen.hidden;
+  return !started || !startScreen.hidden || !confirmScreen.hidden || !dexScreen.hidden || !rankScreen.hidden || !storeScreen.hidden;
 }
 function addClick(e) {
   state.clicks += 1;
@@ -1389,6 +1558,8 @@ document.addEventListener('keydown', (e) => {
   if (!confirmScreen.hidden) closeConfirm();
   else if (!dexScreen.hidden) { closeDex(); menuBtn.focus(); }
   else if (!rankScreen.hidden) { closeRank(); menuBtn.focus(); }
+  else if (!storeScreen.hidden) { closeStore(); menuBtn.focus(); }
+  else if (!pop.hidden) closePop();
   else if (!startScreen.hidden && !backBtn.hidden) backBtn.click();
   else if (!menu.hidden) { closeMenu(); menuBtn.focus(); }
 });
@@ -1534,6 +1705,7 @@ async function pollAway() {
   try {
     const r = await fetch(api('tick?keys=' + KEYS_PER_XP));
     const d = await r.json();
+    if (d.widget === true) widgetBtn.hidden = false;   // 위젯을 지원하는 새 실행 파일에서만 버튼이 보여요
     const n = Math.max(0, Math.floor(Number(d.pending) || 0));
     appOnline = true;
     const addC = Math.max(0, Math.floor(Number(d.clicks) || 0)), addK = Math.max(0, Math.floor(Number(d.keys) || 0));
@@ -1561,8 +1733,22 @@ async function pollAway() {
   }
   showSaveState();
   drainAway();
-  if (reloadWanted && !locked && awayBank === 0 && startScreen.hidden && confirmScreen.hidden && rankScreen.hidden) reloadForUpdate();
+  if (reloadWanted && !locked && awayBank === 0 && startScreen.hidden && confirmScreen.hidden && rankScreen.hidden && storeScreen.hidden) reloadForUpdate();
 }
+/* 위젯으로: 기록을 확실히 저장한 뒤, 앱이 이 창을 닫고 작은 알(위젯)을 띄워요 */
+const widgetBtn = $('widgetBtn');
+widgetBtn.addEventListener('click', async () => {
+  closeMenu();
+  save();
+  clearTimeout(appSaveTimer);
+  try {
+    const r = await fetch(api('save'), { method: 'POST', body: JSON.stringify(appStore), headers: { 'Content-Type': 'text/plain' } });
+    if (!r.ok) throw new Error('save failed');
+    await fetch(api('widget'), { method: 'POST' });
+  } catch (e) {
+    showBanner('앗!', '위젯으로 바꾸지 못했어요', 1500);
+  }
+});
 /* 자동 업데이트: 연출이 끝나고 받을 경험치도 다 넣은 뒤, 기록을 확실히 저장하고 새 버전으로 다시 열어요 */
 let myVer = '', reloadWanted = false;
 async function reloadForUpdate() {
