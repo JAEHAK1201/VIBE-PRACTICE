@@ -166,6 +166,13 @@ body[data-level="5"] { --bar: var(--yellow); }
 .rank-tab[aria-pressed="true"] { background: var(--yellow); }
 .rank-tab[aria-pressed="false"] { background: #4b2f8a; color: var(--ink); }
 .rank-msg { min-height: 1.2em; margin: 6px 0 0; color: #ff9bb8; font-size: 14px; line-height: 1.4; }
+.rank-yest { margin: 2px 0 0; color: var(--yellow); font-size: 14px; line-height: 1.4; }
+/* 패치 노트 */
+.notice-box { margin: auto; width: min(420px, 100%); box-sizing: border-box; }
+.notice-box h2 { margin: 0 0 4px; font-size: 22px; color: var(--yellow); }
+.notice-box ol { margin: 12px 0 16px; padding-left: 1.4em; font-size: 16px; line-height: 1.6; }
+.notice-box li + li { margin-top: 6px; }
+.notice-box .btns { display: flex; justify-content: center; }
 .rank-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; }
 .rank-col { background: #241547; border: 3px solid var(--line); padding: 8px; }
 .rank-col h3 { margin: 0 0 6px; font-size: 16px; font-weight: normal; color: var(--yellow); }
@@ -238,6 +245,13 @@ body[data-level="5"] { --bar: var(--yellow); }
 .a-shine2 { left: -10%; top: 46%; font-size: .26em; }
 /* 프라닭: 실크햇과 돈주머니 */
 .a-tophat { left: 15%; top: -30%; font-size: .36em; }
+/* 1등이닭: 황금 왕관과 금메달 */
+.a-crown { left: 12%; top: -28%; font-size: .4em; filter: drop-shadow(0 0 .06em #ffd23f); }
+.a-medal { left: 30%; top: 50%; font-size: .26em; }
+/* 황금알: 일간 1등 보상. 더블클릭하면 1등이닭이 나와요 */
+.pet.golden .face { filter: sepia(1) saturate(7) hue-rotate(-10deg) brightness(1.15) drop-shadow(0 0 .14em #ffd23f); }
+.ch.goldegg .pos { animation: goldbob 1.2s ease-in-out infinite; }
+@keyframes goldbob { 50% { translate: 0 -5px; } }
 .a-money { left: 72%; top: 52%; font-size: .42em; }
 /* 힘들닭: 링거 폴대, 반창고, 땀 */
 .a-pole { left: 98%; top: -14%; width: 3%; height: 112%; background: #b8c2cc; outline: 2px solid var(--line); }
@@ -504,6 +518,18 @@ body[data-level="5"] { --bar: var(--yellow); }
   </div>
 </div>
 
+<!-- 패치 노트: 한 번만 보여요 (확인을 누르면 닫히고 다시 안 떠요) -->
+<div class="overlay dialog noxp" id="noticeScreen" role="dialog" aria-modal="true" aria-labelledby="noticeTitle" hidden>
+  <div class="panel notice-box">
+    <h2 id="noticeTitle">📢 패치 노트</h2>
+    <ol>
+      <li><b>일간 랭킹</b>이 생겼어요! (메뉴 → 랭킹 → 일간)</li>
+      <li>일간 랭킹 <b>1등</b>(타자·클릭·LV5 닭 부문별)은 다음 날 <b>1등이닭</b>을 받아요. 마당에 생긴 <b>황금알을 더블클릭</b>하면 황금 왕관을 쓴 1등이닭이 나와요!</li>
+    </ol>
+    <div class="btns"><button class="btn" type="button" id="noticeOk">확인</button></div>
+  </div>
+</div>
+
 <!-- 보관함 -->
 <div class="overlay dialog noxp" id="storeScreen" role="dialog" aria-modal="true" aria-labelledby="storeTitle" hidden>
   <div class="panel dex-box">
@@ -527,11 +553,13 @@ body[data-level="5"] { --bar: var(--yellow); }
       <button class="btn small" type="button" id="rankClose">닫기</button>
     </div>
     <div class="rank-tabs">
-      <button class="btn small rank-tab" type="button" data-period="weekly" aria-pressed="true">이번 주</button>
       <button class="btn small rank-tab" type="button" data-period="total" aria-pressed="false">누적</button>
+      <button class="btn small rank-tab" type="button" data-period="daily" aria-pressed="true">일간</button>
+      <button class="btn small rank-tab" type="button" data-period="weekly" aria-pressed="false">주간</button>
       <button class="btn small" type="button" id="rankRefresh">새로고침</button>
     </div>
     <p class="rank-msg" id="rankMsg" aria-live="polite"></p>
+    <p class="rank-yest" id="rankYest"></p>
     <div class="rank-grid" id="rankGrid"></div>
     <div class="rank-join">
       <span id="rankState"></span>
@@ -567,7 +595,7 @@ const RANK_URL = 'https://script.google.com/macros/s/AKfycbygH5pJT9obaf54r9T8JMH
 const RANK_EVERY_SEC = 60;              // 몇 초마다 늘어난 기록을 랭킹에 보낼지
 const RANK_SEASON = 3;                  // 올리면 모두가 랭킹에 기록을 한 번 새로 보내요 (3: 저장된 누적 기록으로 다시 맞춤)
 
-/* 레벨 5에서 무작위로 하나가 나와요 (모두 같은 확률) */
+/* 레벨 5에서 무작위로 하나가 나와요 (모두 같은 확률). special인 닭은 키워서는 안 나오고 보상으로만 받아요 */
 const TYPES = [
   { id: 'ninja',  name: '닌자닭' },
   { id: 'super',  name: '슈퍼닭' },
@@ -575,17 +603,21 @@ const TYPES = [
   { id: 'wizard', name: '마법사닭' },
   { id: 'gold',   name: '황금 닭' },
   { id: 'rich',   name: '프라닭' },
-  { id: 'tired',  name: '힘들닭' }
+  { id: 'tired',  name: '힘들닭' },
+  { id: 'champ',  name: '1등이닭', special: true }   // 일간 랭킹 1등 보상 (황금 왕관)
 ];
 
-/* 도감: 성장 단계 7칸(알, 병아리, 중간 닭, 큰 닭 + 희귀 색) + 레벨 5 닭 14칸(7종 × 보통/희귀) = 21칸 */
+/* 도감: 성장 단계 7칸(알, 병아리, 중간 닭, 큰 닭 + 희귀 색) + 레벨 5 닭 14칸(7종 × 보통/희귀) + 보상 닭 1칸 = 22칸 */
 function dexKey(level, k, c) {
   if (level <= 1) return '1:-1:0';
   if (level >= MAX_LEVEL && k >= 0) return '5:' + k + ':' + c;
   return Math.min(level, 4) + ':-1:' + c;     // 예전 버전에서 키운 보통 큰 닭은 레벨 4 칸으로 쳐요
 }
 const DEX = [[1, -1, 0], [2, -1, 0], [2, -1, 1], [3, -1, 0], [3, -1, 1], [4, -1, 0], [4, -1, 1]];
-TYPES.forEach((t, i) => { DEX.push([5, i, 0], [5, i, 1]); });
+TYPES.forEach((t, i) => { if (t.special) DEX.push([5, i, 0]); else DEX.push([5, i, 0], [5, i, 1]); });
+const CHAMP = TYPES.findIndex((t) => t.id === 'champ');
+const NORMAL_TYPES = TYPES.map((t, i) => i).filter((i) => !TYPES[i].special);
+const randomType = () => NORMAL_TYPES[Math.floor(Math.random() * NORMAL_TYPES.length)];
 const DEX_KEYS = DEX.map(([l, k, c]) => dexKey(l, k, c));
 function discover(s, level, k, c) {     // 처음 보는 모습이면 도감에 적고 true
   const key = dexKey(level, k, c);
@@ -601,7 +633,7 @@ function discoverChain(s, level, k, c) { // 이 닭이 거쳐 온 단계를 모�
    각자 다른 건 c(0 보통, 1 희귀 색)와 k(레벨 5 종류 번호, -1 = 아직 없음)뿐이에요 */
 const newEgg = () => ({ k: -1, c: 0 });
 function freshState() {                 // eggs: 레벨 5가 되면 낳을 알 수 / flock: 다 키운 닭들 / dex: 도감 / keys, clicks: 누적 타자·클릭 수
-  return { level: 1, xp: 0, tap: 0, coop: 0, eggs: 0, keys: 0, clicks: 0, brood: [newEgg()], flock: [], store: {}, dex: [dexKey(1, -1, 0)], rank: freshRank() };
+  return { level: 1, xp: 0, tap: 0, coop: 0, eggs: 0, keys: 0, clicks: 0, brood: [newEgg()], flock: [], store: {}, gold: 0, dex: [dexKey(1, -1, 0)], rank: freshRank() };
 }
 /* 보관함(store): 'k:c'(종류:색) → 마리 수. 마당(flock)과 보관함을 합치면 키운 LV5 닭 수(coop)와 같아요 */
 function storeAdd(s, k, c, n) {
@@ -610,6 +642,10 @@ function storeAdd(s, k, c, n) {
   if (s.store[key] <= 0) delete s.store[key];
 }
 function storeTotal(s) { return Object.values(s.store).reduce((a, b) => a + b, 0); }
+/* 키운 LV5 닭 수(랭킹의 LV5)에는 보상으로 받은 1등이닭을 넣지 않아요 */
+function raisedCount(s) {
+  return s.flock.filter((f) => f.k !== CHAMP).length + storeTotal(s) - (s.store[CHAMP + ':0'] || 0);
+}
 /* 랭킹 정보: on 참여 여부(기본 참여), id 이 기록만의 비밀 번호, keys/clicks/lv5 지금까지 랭킹에 보낸 양, joined 등록됐는지 */
 function newRankId() {
   const a = new Uint8Array(16);
@@ -627,7 +663,7 @@ function gainXp(s) {
   const found = [];
   for (const b of s.brood) {
     if (s.level === 2) b.c = Math.random() < RARE_CHANCE ? 1 : 0;   // 색은 병아리 때 정해져서 끝까지 이어져요
-    if (s.level === MAX_LEVEL) b.k = Math.floor(Math.random() * TYPES.length);
+    if (s.level === MAX_LEVEL) b.k = randomType();
     if (discover(s, s.level, b.k, b.c)) found.push(dexKey(s.level, b.k, b.c));
   }
   if (s.level === MAX_LEVEL) {          // 알을 몇 개 낳을지 지금 정해 둬요: 키우는 닭 수와 상관없이 1개, 쌍란이면 2개
@@ -665,7 +701,7 @@ function hatchNext(s) {                 // 레벨 5가 되면 다 큰 닭들은 
 function snapshotOf(s) {
   const c = {
     level: s.level, xp: s.xp, tap: s.tap, coop: s.coop, eggs: s.eggs, keys: s.keys, clicks: s.clicks, rank: Object.assign({}, s.rank),
-    brood: s.brood.map((b) => ({ k: b.k, c: b.c })), flock: s.flock.slice(), store: Object.assign({}, s.store), dex: s.dex.slice()
+    brood: s.brood.map((b) => ({ k: b.k, c: b.c })), flock: s.flock.slice(), store: Object.assign({}, s.store), gold: s.gold, dex: s.dex.slice()
   };
   if (c.level >= MAX_LEVEL) hatchNext(c);
   return c;
@@ -689,6 +725,7 @@ function normalizeSaved(d) {
     keys: toInt(d.keys, 0, 1e12),
     clicks: toInt(d.clicks, 0, 1e12),
     rank: null,
+    gold: toInt(d.gold, 0, 999),     // 아직 안 깬 황금알 (일간 1등 보상)
     brood: [],
     flock: [],
     dex: []
@@ -708,13 +745,13 @@ function normalizeSaved(d) {
   while (all.length > FIELD_MAX) { const f = all.shift(); storeAdd(s, f.k, f.c, 1); }   // 예전 기록: 마당에 넘치는 닭은 보관함으로
   s.flock = all;
   // 마당 + 보관함이 키운 수보다 적으면(예전 버전에서 화면에서 빠진 닭들) 보통 큰 닭으로 보관함에 채워요
-  const missing = s.coop - s.flock.length - storeTotal(s);
+  const missing = s.coop - raisedCount(s);
   if (missing > 0) storeAdd(s, -1, 0, missing);
-  else if (missing < 0) s.coop = s.flock.length + storeTotal(s);
+  else if (missing < 0) s.coop = raisedCount(s);
   for (const b of s.brood) {
     if (s.level < 2) b.c = 0;
     if (s.level < MAX_LEVEL) b.k = -1;
-    else if (b.k < 0) b.k = Math.floor(Math.random() * TYPES.length);
+    else if (b.k < 0) b.k = randomType();
   }
   for (const f of s.flock) discoverChain(s, MAX_LEVEL, f.k, f.c);   // 도감이 없던 기록도 키운 닭으로 채워 줘요
   for (const b of s.brood) discoverChain(s, s.level, b.k, b.c);
@@ -751,7 +788,8 @@ const ACC = {
   wizard: '<i class="a-hat"></i><span class="a-hatstar">⭐</span><span class="a-wand">🪄</span>',
   gold: '<span class="a-shine">✨</span><span class="a-shine2">✨</span>',
   rich: '<span class="a-tophat">🎩</span><span class="a-money">💰</span>',
-  tired: '<i class="a-pole"></i><i class="a-bag"></i><i class="a-tube"></i><span class="a-aid">🩹</span><span class="a-sweat">💦</span>'
+  tired: '<i class="a-pole"></i><i class="a-bag"></i><i class="a-tube"></i><span class="a-aid">🩹</span><span class="a-sweat">💦</span>',
+  champ: '<span class="a-crown">👑</span><span class="a-medal">🥇</span>'
 };
 function nameOf(level, look) {
   const base = level >= MAX_LEVEL && look.k >= 0 ? TYPES[look.k].name : STAGES[level].name;
@@ -1046,6 +1084,7 @@ function clearWorld() {
 function buildWorld() {
   measure();
   for (const f of state.flock) makeChar(MAX_LEVEL, 'npc', null, { k: f.k, c: f.c });
+  for (let i = 0; i < state.gold; i++) makeGoldEgg();
   const n = state.brood.length;
   mine = state.brood.map((b, i) => makeChar(state.level, 'me', {
     x: minX + (maxX - minX) * (i + 1) / (n + 1),
@@ -1139,9 +1178,9 @@ const RANK_ERRORS = {
   name_taken: '같은 닉네임을 다른 사람이 이미 쓰고 있어서 랭킹에 올라가지 않아요. 메뉴의 [사람 바꾸기]에서 다른 닉네임으로 해 보세요.',
   bad_name: '이 닉네임으로는 랭킹에 참여할 수 없어요.'
 };
-let rankBusy = false, rankError = '', rankData = null, rankPeriod = 'weekly';
+let rankBusy = false, rankError = '', rankData = null, rankPeriod = 'daily';
 /* 랭킹 서버 버전: 2부터는 누적 기록을 그대로 받아요. 예전 서버(1)면 10분마다 다시 확인해요 */
-let rankV = 0, rankVAt = 0;
+let rankV = 0, rankVAt = 0, rankAskedAt = 0;
 async function rankServerVersion() {
   if (rankV >= 2 || (rankV && Date.now() - rankVAt < 10 * 60 * 1000)) return rankV;
   const r = await fetch(RANK_URL);
@@ -1183,14 +1222,18 @@ async function rankSubmit() {
     const rk = state.rank, who = player;
     if (await rankServerVersion() >= 2) {   // 새 랭킹 서버: 지금 저장된 누적 기록을 그대로 보내요
       const tot = { keys: state.keys, clicks: state.clicks, lv5: state.coop };
-      if (rk.joined && tot.keys === rk.keys && tot.clicks === rk.clicks && tot.lv5 === rk.lv5) return;
+      const same = tot.keys === rk.keys && tot.clicks === rk.clicks && tot.lv5 === rk.lv5;
+      // 바뀐 게 없어도 10분마다 한 번은 보내서, 일간 1등 보상이 왔는지 확인해요
+      if (rk.joined && same && Date.now() - rankAskedAt < 10 * 60 * 1000) return;
       const d = await rankPost({ id: rk.id, name: who, total: true, keys: tot.keys, clicks: tot.clicks, lv5: tot.lv5 });
+      rankAskedAt = Date.now();
       if (d && d.ok) {
         rk.keys = tot.keys;
         rk.clicks = tot.clicks;
         rk.lv5 = tot.lv5;
         rk.joined = player === who;     // 그 사이 닉네임을 바꿨으면 다음에 새 닉네임을 다시 보내요
         if (state.rank === rk) { rankError = ''; save(); }
+        if (d.rewards && d.rewards.length) await claimRewards(d.rewards, rk);
       } else if (state.rank === rk) {
         rankError = RANK_ERRORS[d && d.error] || '랭킹에 기록을 올리지 못했어요. 잠시 뒤에 다시 해 볼게요.';
       }
@@ -1262,8 +1305,14 @@ function drawRank() {
     rankToggle.textContent = state.rank.on ? '참여 끄기' : '참여하기';
   }
   if (!rankData) { rankGrid.replaceChildren(); return; }
+  if (!rankData[rankPeriod]) rankPeriod = 'weekly';   // 일간을 모르는 예전 서버면 주간으로
+  for (const t of rankTabs) { t.setAttribute('aria-pressed', String(t.dataset.period === rankPeriod)); if (t.dataset.period === 'daily') t.hidden = !rankData.daily; }
+  const y = rankData.yesterday;
+  const yn = y ? ['keys', 'clicks', 'lv5'].filter((m) => y[m]).map((m) => METRIC_NAMES[m] + ' ' + y[m].name) : [];
+  $('rankYest').textContent = yn.length ? '👑 어제(' + y.day.slice(5).replace('-', '/') + ') 1등: ' + yn.join(' · ') : '';
   const b = rankData[rankPeriod];
-  rankTitle.textContent = rankPeriod === 'weekly' ? '이번 주 랭킹 (' + rankData.week.slice(5).replace('-', '/') + ' 월요일부터)' : '누적 랭킹';
+  rankTitle.textContent = rankPeriod === 'daily' ? '일간 랭킹 (' + rankData.day.slice(5).replace('-', '/') + ')'
+    : rankPeriod === 'weekly' ? '주간 랭킹 (' + rankData.week.slice(5).replace('-', '/') + ' 월요일부터)' : '누적 랭킹';
   rankGrid.replaceChildren(rankColumn('타자', '타', b.keys), rankColumn('클릭', '번', b.clicks), rankColumn('LV5 닭', '마리', b.lv5));
 }
 const rankTitle = $('rankTitle');
@@ -1276,6 +1325,7 @@ async function loadRank() {
     const d = await r.json();
     if (!d || !d.ok) throw new Error('bad');
     rankData = d;
+    if (d.rewards && d.rewards.length && rankCan() && !rankBusy) claimRewards(d.rewards, state.rank);
     if (Number(d.v) >= 2) rankV = Number(d.v);
     rankMsg.textContent = rankCan() ? rankError : '';
   } catch (e) {
@@ -1440,6 +1490,92 @@ popRemove.addEventListener('click', () => {
 });
 document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target)) closePop(); }, true);
 
+/* ---------- 황금알: 일간 랭킹 1등 보상 ----------
+   마당에 반짝이는 황금알이 생기고, 더블클릭하면 효과와 함께 LV5 1등이닭이 나와요 */
+function makeGoldEgg(at) {
+  const c = makeChar(1, 'gold', at || null, { k: -1, c: 0 });
+  c.el.classList.add('goldegg');
+  c.pet.classList.add('golden');
+  c.acc.innerHTML = '<span class="a-shine">✨</span>';
+  c.pause = 1e9;                        // 황금알은 제자리에서 둥실둥실
+  const tag = document.createElement('span');
+  tag.className = 'tag';
+  tag.textContent = '더블클릭!';
+  tag.setAttribute('aria-hidden', 'true');
+  c.pos.appendChild(tag);
+  c.tag = tag;
+  return c;
+}
+function burstAt(x, y, n) {             // 그 자리에서 반짝이를 터뜨려요
+  const s = stage.getBoundingClientRect();
+  const cx = x - s.left - stage.clientLeft, cy = y - s.top - stage.clientTop;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + Math.random() * 0.3;
+    const d = 60 + Math.random() * 90;
+    const el = document.createElement('i');
+    el.className = 'spark';
+    el.style.left = cx + 'px';
+    el.style.top = cy + 'px';
+    el.style.background = i % 2 ? '#ffd23f' : COLORS[i % COLORS.length];
+    el.style.setProperty('--dx', Math.round(Math.cos(a) * d) + 'px');
+    el.style.setProperty('--dy', Math.round(Math.sin(a) * d) + 'px');
+    stage.appendChild(el);
+    setTimeout(() => el.remove(), 900);
+  }
+  restart(stage, 'flash');
+}
+function hatchGold(c) {
+  if (state.gold <= 0) return;
+  state.gold -= 1;
+  const r = c.pet.getBoundingClientRect();
+  const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const at = { x: c.x, y: c.y };
+  removeChar(c);
+  burstAt(x, y, 28);
+  const look = { k: CHAMP, c: 0 };
+  if (state.flock.length < FIELD_MAX) {
+    state.flock.push(look);
+    const ch = makeChar(MAX_LEVEL, 'npc', at, { k: CHAMP, c: 0 });
+    playAnim(ch, 'evolve');
+  } else {
+    storeAdd(state, CHAMP, 0, 1);
+    spawnFloat(x, y - 30, '보관함으로!');
+  }
+  if (discover(state, MAX_LEVEL, CHAMP, 0)) newFound.push(dexKey(MAX_LEVEL, CHAMP, 0));
+  showBanner('1등이닭!', '황금알에서 황금 왕관을 쓴 1등이닭이 나왔다!', 2400);
+  save();
+  render();
+}
+document.addEventListener('dblclick', (e) => {
+  if (inputBlocked() || locked) return;
+  for (let i = chars.length - 1; i >= 0; i--) {
+    const c = chars[i];
+    if (c.kind !== 'gold') continue;
+    const r = c.pet.getBoundingClientRect();
+    if (e.clientX >= r.left - 8 && e.clientX <= r.right + 8 && e.clientY >= r.top - 8 && e.clientY <= r.bottom + 8) { hatchGold(c); return; }
+  }
+});
+/* 서버가 알려 준 보상(어제 부문별 1등)을 받아요. 서버가 "처음 받음"이라고 해야만 황금알이 생겨요 */
+const METRIC_NAMES = { keys: '타자', clicks: '클릭', lv5: 'LV5 닭' };
+async function claimRewards(list, rk) {
+  if (!Array.isArray(list)) return;
+  for (const w of list) {
+    if (state.rank !== rk || !w || !METRIC_NAMES[w.metric]) return;
+    let d;
+    try { d = await rankPost({ action: 'claim', id: rk.id, day: w.day, metric: w.metric }); } catch (e) { return; }
+    if (!d || !d.ok || state.rank !== rk) continue;
+    state.gold += 1;
+    const egg = makeGoldEgg();
+    save();
+    render();
+    const p = egg.pet.getBoundingClientRect();
+    burstAt(p.left + p.width / 2, p.top + p.height / 2, 16);
+    const md = String(w.day).slice(5).replace('-', '/');
+    showBanner('일간 1등!', md + ' ' + METRIC_NAMES[w.metric] + ' 1등 보상! 마당의 황금알을 더블클릭하세요', 3200);
+    await new Promise((r) => setTimeout(r, 3400));
+  }
+}
+
 /* ---------- 효과 ---------- */
 function anchor(c) {
   const p = (c || mine[0]).pet.getBoundingClientRect();
@@ -1542,7 +1678,7 @@ function onLevelUp(level, found) {
 
 /* ---------- 입력: 클릭/터치는 화면 어디든 경험치 1, 키보드는 3번에 1 ---------- */
 function inputBlocked() {               // 시작 화면이나 확인 창이 떠 있으면 경험치를 세지 않아요
-  return !started || !startScreen.hidden || !confirmScreen.hidden || !dexScreen.hidden || !rankScreen.hidden || !storeScreen.hidden;
+  return !started || !startScreen.hidden || !confirmScreen.hidden || !dexScreen.hidden || !rankScreen.hidden || !storeScreen.hidden || !noticeScreen.hidden;
 }
 function addClick(e) {
   state.clicks += 1;
@@ -1649,7 +1785,22 @@ function startGame(name) {
   startScreen.hidden = true;
   rankError = '';
   setTimeout(rankSubmit, 3000);
+  showNotice();
 }
+/* 패치 노트: 이 기기(앱이면 이 프로그램 폴더)에서 한 번만 보여요. 새 공지를 띄우려면 NOTICE_ID와 내용을 바꿔요 */
+const NOTICE_ID = '2026-12-09-daily';
+const noticeScreen = $('noticeScreen');
+let noticeSeen = false;                 // 저장이 안 되는 곳에서도 한 번 본 뒤엔 다시 안 띄워요
+function showNotice() {
+  if (noticeSeen || lsGet('dhg:notice') === NOTICE_ID) return;
+  noticeScreen.hidden = false;
+  $('noticeOk').focus();
+}
+$('noticeOk').addEventListener('click', () => {
+  noticeSeen = true;
+  lsSet('dhg:notice', NOTICE_ID);
+  noticeScreen.hidden = true;
+});
 startForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const name = cleanName(nick.value);
@@ -1759,7 +1910,7 @@ async function pollAway() {
   }
   showSaveState();
   drainAway();
-  if (reloadWanted && !locked && awayBank === 0 && startScreen.hidden && confirmScreen.hidden && rankScreen.hidden && storeScreen.hidden) reloadForUpdate();
+  if (reloadWanted && !locked && awayBank === 0 && startScreen.hidden && confirmScreen.hidden && rankScreen.hidden && storeScreen.hidden && noticeScreen.hidden) reloadForUpdate();
 }
 /* 위젯으로: 기록을 확실히 저장한 뒤, 앱이 이 창을 닫고 작은 알(위젯)을 띄워요 */
 const widgetBtn = $('widgetBtn');
