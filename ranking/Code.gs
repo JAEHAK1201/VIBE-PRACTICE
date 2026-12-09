@@ -1,25 +1,23 @@
 /**
- * 독하닭 키우기 랭킹 서버 (구글 시트 + Apps Script)
+ * 독하닭 키우기 랭킹 서버 (구글 시트 + Apps Script)  — 버전 2
  *
- * 쓰는 법: 구글 시트 → [확장 프로그램] → [Apps Script]에 이 코드를 통째로 붙여 넣고
- *          [배포] → [새 배포] → 유형 "웹 앱", 실행: 나, 액세스: 모든 사용자 로 배포해요.
+ * 쓰는 법: 구글 시트 → [확장 프로그램] → [Apps Script]에 이 코드를 통째로 붙여 넣고 저장한 뒤
+ *          [배포] → [배포 관리] → 연필(수정) → 버전 "새 버전" → [배포] 를 눌러요. (주소는 그대로예요)
+ *          처음 만들 때는 [배포] → [새 배포] → 유형 "웹 앱", 실행: 나, 액세스: 모든 사용자.
  *
- * 시트에 탭 두 개가 저절로 생겨요.
- *   players : 사람마다 한 줄 (누적 타자, 클릭, LV5 닭 수)
- *   weeks   : 주마다, 사람마다 한 줄 (그 주에 늘어난 만큼 = 주간 랭킹)
- * 이상한 기록은 시트에서 그 줄을 지우면 랭킹에서 빠져요.
+ * 시트에 탭이 저절로 생겨요.
+ *   players  : 사람마다 한 줄 (게임에 저장된 누적 타자, 클릭, LV5 닭 수)
+ *   weekbase : 주마다, 사람마다 한 줄 (그 주가 시작될 때의 누적 기록 = 주간 랭킹의 출발점)
+ *   (예전 버전이 만든 weeks 탭은 더 이상 쓰지 않아요. 지워도 돼요)
+ * 이상한 기록은 시트에서 그 사람 줄을 지우면 랭킹에서 빠져요.
  *
- * 게임은 "지난번에 보낸 뒤로 늘어난 만큼"만 보내요. 그래서 게임에서 "처음부터 다시"를 해도
- * 랭킹 기록은 줄어들지 않아요.
+ * 게임은 "지금 저장된 누적 기록"을 그대로 보내요. 부정행위 검사는 하지 않아요.
  * 랭킹에는 닉네임과 숫자만 보여요. 게임마다 따로 만든 비밀 번호(id)는 밖으로 내보내지 않아요.
  */
 
+const VERSION = 2;
 const TOP_N = 10;                 // 랭킹에 보여 줄 인원
-const MAX_KEYS_PER_SEC = 15;      // 이보다 빨리 늘어나면 이상한 기록으로 보고 받지 않아요
-const MAX_CLICKS_PER_SEC = 10;
-const BURST = 3000;               // 시간 계산의 여유분
-const FIRST_MAX = { keys: 3000000, clicks: 1000000, lv5: 20000 };   // 처음 참여할 때 이미 쌓여 있던 기록의 최대치
-const KEEP_WEEKS = 12;            // 주간 기록은 최근 12주만 남겨요
+const KEEP_WEEKS = 12;            // 주간 출발점 기록은 최근 12주만 남겨요
 const TZ = 'Asia/Seoul';
 
 /* ---------- 받기: 게임이 기록을 보내거나(submit), 참여를 그만둘 때(leave) ---------- */
@@ -46,13 +44,15 @@ function doGet(e) {
   }
 }
 
+/* d.total === true : 새 게임 — 누적 기록을 그대로 받아요
+   그 밖          : 예전 게임 — "지난번 뒤로 늘어난 만큼"을 받아 더해요 (자동 업데이트 전까지) */
 function submit(d) {
   const id = String(d.id || '');
   if (!/^[a-f0-9]{32}$/.test(id)) return { ok: false, error: 'bad_id' };
   const name = cleanName(d.name);
   if (!name) return { ok: false, error: 'bad_name' };
-  const add = { keys: toCount(d.keys), clicks: toCount(d.clicks), lv5: toCount(d.lv5) };
-  if (add.keys < 0 || add.clicks < 0 || add.lv5 < 0) return { ok: false, error: 'bad_number' };
+  const num = { keys: toCount(d.keys), clicks: toCount(d.clicks), lv5: toCount(d.lv5) };
+  if (num.keys < 0 || num.clicks < 0 || num.lv5 < 0) return { ok: false, error: 'bad_number' };
 
   const sh = sheet('players');
   const rows = sh.getDataRange().getValues();
@@ -62,43 +62,24 @@ function submit(d) {
     else if (String(rows[i][1]).toLowerCase() === name.toLowerCase()) return { ok: false, error: 'name_taken' };
   }
   const now = new Date();
+  const before = row < 0 ? { keys: 0, clicks: 0, lv5: 0 }
+    : { keys: Number(rows[row][2]) || 0, clicks: Number(rows[row][3]) || 0, lv5: Number(rows[row][4]) || 0 };
+  const after = d.total === true ? num
+    : { keys: before.keys + num.keys, clicks: before.clicks + num.clicks, lv5: before.lv5 + num.lv5 };
 
-  if (row < 0) {
-    if (add.keys > FIRST_MAX.keys || add.clicks > FIRST_MAX.clicks || add.lv5 > FIRST_MAX.lv5) return { ok: false, error: 'too_big' };
-    sh.appendRow([id, name, add.keys, add.clicks, add.lv5, now]);
-  } else {
-    const r = rows[row];
-    const last = r[5] instanceof Date ? r[5].getTime() : now.getTime() - 3600 * 1000;
-    const sec = Math.max(1, (now.getTime() - last) / 1000);
-    if (add.keys > MAX_KEYS_PER_SEC * sec + BURST || add.clicks > MAX_CLICKS_PER_SEC * sec + BURST) return { ok: false, error: 'too_fast' };
-    // LV5 닭 하나에 경험치 110이 필요해요 (클릭 1번 = 1, 타자 3번 = 1). 쌍란이면 2마리까지.
-    if (add.lv5 > 2 * Math.ceil((add.keys / 3 + add.clicks) / 110) + 6) return { ok: false, error: 'too_many_chickens' };
-    sh.getRange(row + 1, 2, 1, 5).setValues([[
-      name,
-      (Number(r[2]) || 0) + add.keys,
-      (Number(r[3]) || 0) + add.clicks,
-      (Number(r[4]) || 0) + add.lv5,
-      now
-    ]]);
-  }
-  addWeek(weekKey(now), id, add);
-  return { ok: true };
+  ensureWeekBase(weekKey(now), id, before);     // 이번 주에 처음 보내면, 보내기 전 기록을 이번 주 출발점으로 적어 둬요
+  if (row < 0) sh.appendRow([id, name, after.keys, after.clicks, after.lv5, now]);
+  else sh.getRange(row + 1, 2, 1, 5).setValues([[name, after.keys, after.clicks, after.lv5, now]]);
+  return { ok: true, v: VERSION };
 }
 
-function addWeek(week, id, add) {
-  const sh = sheet('weeks');
+function ensureWeekBase(week, id, base) {
+  const sh = sheet('weekbase');
   const rows = sh.getDataRange().getValues();
   for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][0]) === week && String(rows[i][1]) === id) {
-      sh.getRange(i + 1, 3, 1, 3).setValues([[
-        (Number(rows[i][2]) || 0) + add.keys,
-        (Number(rows[i][3]) || 0) + add.clicks,
-        (Number(rows[i][4]) || 0) + add.lv5
-      ]]);
-      return;
-    }
+    if (String(rows[i][0]) === week && String(rows[i][1]) === id) return;
   }
-  sh.appendRow([week, id, add.keys, add.clicks, add.lv5]);
+  sh.appendRow([week, id, base.keys, base.clicks, base.lv5]);
   pruneWeeks(sh, week);
 }
 
@@ -115,8 +96,9 @@ function pruneWeeks(sh, week) {         // 오래된 주간 기록은 지워요
 function leave(d) {                     // 참여를 끄면 내 기록을 모두 지워요
   const id = String(d.id || '');
   if (!/^[a-f0-9]{32}$/.test(id)) return { ok: false, error: 'bad_id' };
-  [['players', 0], ['weeks', 1]].forEach(([tab, col]) => {
-    const sh = sheet(tab);
+  [['players', 0], ['weekbase', 1], ['weeks', 1]].forEach(([tab, col]) => {
+    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(tab);
+    if (!sh) return;
     const rows = sh.getDataRange().getValues();
     for (let i = rows.length - 1; i >= 1; i--) if (String(rows[i][col]) === id) sh.deleteRow(i + 1);
   });
@@ -126,17 +108,20 @@ function leave(d) {                     // 참여를 끄면 내 기록을 모두
 function ranking(p) {
   const id = String(p.id || '');
   const week = weekKey(new Date());
-  const names = {};
   const total = sheet('players').getDataRange().getValues().slice(1)
     .filter((r) => r[0] && r[1])
-    .map((r) => {
-      names[String(r[0])] = String(r[1]);
-      return { id: String(r[0]), name: String(r[1]), keys: Number(r[2]) || 0, clicks: Number(r[3]) || 0, lv5: Number(r[4]) || 0 };
-    });
-  const weekly = sheet('weeks').getDataRange().getValues().slice(1)
-    .filter((r) => String(r[0]) === week && names[String(r[1])])
-    .map((r) => ({ id: String(r[1]), name: names[String(r[1])], keys: Number(r[2]) || 0, clicks: Number(r[3]) || 0, lv5: Number(r[4]) || 0 }));
-  return { ok: true, week: week.slice(1), players: total.length, weekly: board(weekly, id), total: board(total, id) };
+    .map((r) => ({ id: String(r[0]), name: String(r[1]), keys: Number(r[2]) || 0, clicks: Number(r[3]) || 0, lv5: Number(r[4]) || 0 }));
+  const base = {};
+  sheet('weekbase').getDataRange().getValues().slice(1)
+    .filter((r) => String(r[0]) === week)
+    .forEach((r) => { base[String(r[1])] = { keys: Number(r[2]) || 0, clicks: Number(r[3]) || 0, lv5: Number(r[4]) || 0 }; });
+  const weekly = total.filter((x) => base[x.id]).map((x) => ({
+    id: x.id, name: x.name,
+    keys: Math.max(0, x.keys - base[x.id].keys),
+    clicks: Math.max(0, x.clicks - base[x.id].clicks),
+    lv5: Math.max(0, x.lv5 - base[x.id].lv5)
+  }));
+  return { ok: true, v: VERSION, week: week.slice(1), players: total.length, weekly: board(weekly, id), total: board(total, id) };
 }
 
 function board(list, id) {
@@ -159,7 +144,7 @@ function sheet(name) {
   if (!sh) {
     sh = ss.insertSheet(name);
     if (name === 'players') sh.appendRow(['id(비공개)', '닉네임', '타자', '클릭', 'LV5 닭', '마지막 갱신']);
-    else sh.appendRow(['주(월요일)', 'id(비공개)', '타자', '클릭', 'LV5 닭']);
+    else sh.appendRow(['주(월요일)', 'id(비공개)', '주 시작 때 타자', '주 시작 때 클릭', '주 시작 때 LV5 닭']);
     sh.getRange('A:B').setNumberFormat('@');   // 글자 그대로 저장 (숫자나 날짜로 바뀌지 않게)
     sh.setFrozenRows(1);
   }
