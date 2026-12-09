@@ -182,6 +182,11 @@ body[data-level="5"] { --bar: var(--yellow); }
 .away-grid { margin-bottom: 10px; }
 .away-grid .dex-card { cursor: default; }
 .away-found { margin: 0 0 14px; color: var(--yellow); font-size: 15px; line-height: 1.5; }
+.notice-pets { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 2px; }
+.notice-pets .dex-card { width: 76px; padding: 2px 2px 6px; }
+.notice-pets .dex-card .pet { --cs: 30px; font-size: 30px; padding: 14px 10px 4px; }
+.notice-pets .dex-card .nm { font-size: 12px; min-height: 0; }
+.msg-body p { margin: 8px 0; font-size: 16px; line-height: 1.6; }
 .rank-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; }
 .rank-col { background: #241547; border: 3px solid var(--line); padding: 8px; }
 .rank-col h3 { margin: 0 0 6px; font-size: 16px; font-weight: normal; color: var(--yellow); }
@@ -269,6 +274,78 @@ body[data-level="5"] { --bar: var(--yellow); }
 .a-tube { left: 46%; top: 14%; width: 52%; height: 3%; background: #d6f0ff; outline: 1px solid var(--line); transform: rotate(-35deg); transform-origin: right center; }
 .a-aid { left: 22%; top: 8%; font-size: .22em; }
 .a-sweat { left: 2%; top: -14%; font-size: .26em; }
+/* ===== 시즌 1 보상: 크리스마스 닭 (희귀 없음) ===== */
+.a-santa { left: 13%; top: -14%; width: 36%; height: 40%; background: #e8343c; clip-path: polygon(0 100%, 100% 100%, 88% 0); }
+.a-santatrim { left: 9%; top: 20%; width: 44%; height: 11%; background: #fff; border: 2px solid var(--line); border-radius: .1em; }
+.a-santaball { left: 38%; top: -22%; width: 14%; height: 14%; background: #fff; border: 2px solid var(--line); border-radius: 50%; }
+.a-coat { left: 32%; top: 50%; width: 50%; height: 28%; background: #e8343c; border: 2px solid var(--line); border-radius: 30% 30% 40% 40%; }
+.a-coattrim { left: 32%; top: 74%; width: 50%; height: 9%; background: #fff; border: 2px solid var(--line); border-radius: .1em; }
+.a-belt { left: 32%; top: 60%; width: 50%; height: 7%; background: #222; }
+.a-buckle { left: 52%; top: 58%; width: 10%; height: 11%; background: var(--yellow); border: 2px solid var(--line); }
+
+/* 1. 로봇닭: 은색 몸 + 안테나 + 파란 눈 화면 + 톱니바퀴 */
+.pet[data-type="robot"] .face { filter: grayscale(1) brightness(1.3) contrast(1.7); }
+.pet.rare[data-type="robot"] .face { filter: grayscale(1) sepia(1) saturate(4) brightness(1.1) contrast(1.4); }   /* 희귀: 황금 로봇 */
+.a-ant { left: 33%; top: -2%; width: 3%; height: 26%; background: #b8c2cc; outline: 2px solid var(--line); }
+.a-antball { left: 28.5%; top: -12%; width: 12%; height: 12%; background: #ff3b3b; border: 2px solid var(--line); border-radius: 50%; box-shadow: 0 0 .08em #ff3b3b; }
+.a-visor { left: 18%; top: 31%; width: 24%; height: 10%; background: var(--cyan); border: 2px solid var(--line); box-shadow: 0 0 .1em var(--cyan); }
+.a-gear { left: 52%; top: 44%; font-size: .32em; }
+.a-bolt { left: 74%; top: 18%; font-size: .22em; }
+
+/* 2. 공룡이닭: 초록 공룡 모자(이빨 + 등 가시) */
+.a-dhood { left: 14%; top: 2%; width: 42%; height: 32%; background: #3fbf5a; border: 2px solid var(--line); border-radius: 50% 50% 12% 12%; }
+.a-dteeth { left: 16%; top: 30%; width: 38%; height: 7%; background: #fff; clip-path: polygon(0 0, 100% 0, 92% 100%, 84% 0, 76% 100%, 68% 0, 60% 100%, 52% 0, 44% 100%, 36% 0, 28% 100%, 20% 0, 12% 100%, 4% 0); }
+.a-deye { left: 22%; top: 9%; width: 9%; height: 9%; background: #fff; border: 2px solid var(--line); border-radius: 50%; }
+.a-dspike { left: 44%; top: -10%; width: 46%; height: 26%; background: #2e9c47; clip-path: polygon(0 100%, 12% 20%, 25% 100%, 38% 10%, 52% 100%, 66% 25%, 80% 100%, 100% 100%); transform: rotate(18deg); transform-origin: left bottom; }
+.pet.rare .a-dhood { background: #ff7a3c; }   /* 희귀: 주황 공룡 */
+.pet.rare .a-dspike { background: #d4572a; }
+.pet.rare[data-type="dino"] .face { filter: none; }
+
+/* 3. 외계닭: 초록 몸 + 더듬이 뿔 2개 */
+.pet[data-type="alien"] .face { filter: sepia(1) saturate(6) hue-rotate(55deg) brightness(1.05); }
+.pet.rare[data-type="alien"] .face { filter: sepia(1) saturate(6) hue-rotate(225deg) brightness(1.1); }   /* 희귀: 보라 외계닭 */
+.a-horn1, .a-horn2 { top: -8%; width: 3%; height: 36%; background: #5fd35a; outline: 2px solid var(--line); transform-origin: bottom center; }
+.a-horn1 { left: 25%; transform: rotate(-22deg); }
+.a-horn2 { left: 39%; transform: rotate(20deg); }
+.a-hball1, .a-hball2 { top: -18%; width: 12%; height: 12%; background: #a8ff6a; border: 2px solid var(--line); border-radius: 50%; box-shadow: 0 0 .1em #a8ff6a; }
+.a-hball1 { left: 13%; }
+.a-hball2 { left: 43%; }
+.pet.rare .a-horn1, .pet.rare .a-horn2 { background: #b06aff; }
+.pet.rare .a-hball1, .pet.rare .a-hball2 { background: #e0b0ff; box-shadow: 0 0 .1em #e0b0ff; }
+.a-ufo { left: 78%; top: -30%; font-size: .3em; }
+
+/* 4. 죽었닭: 반투명 하얀 귀신 + 천사 고리 */
+.pet[data-type="ghost"] .face { filter: grayscale(1) brightness(2) opacity(.6) drop-shadow(0 0 .1em #bfe8ff); }
+.pet.rare[data-type="ghost"] .face { filter: grayscale(1) brightness(1.6) sepia(.6) hue-rotate(220deg) saturate(3) opacity(.6) drop-shadow(0 0 .1em #c4a0ff); }   /* 희귀: 보라 유령 */
+.pet[data-type="ghost"] .fbox { animation: ghostfloat 1.6s ease-in-out infinite; }
+@keyframes ghostfloat { 50% { translate: 0 -.08em; } }
+.a-halo { left: 16%; top: 2%; width: 34%; height: 10%; border: 3px solid var(--yellow); border-radius: 50%; box-shadow: 0 0 .08em var(--yellow); }
+.a-boo { left: 76%; top: -18%; font-size: .3em; opacity: .9; }
+
+/* 5. 치킨이닭: 닭이 아니라 치킨 닭다리 (희귀는 양념치킨) */
+.a-steam { left: 30%; top: -20%; font-size: .3em; }
+.pet.rare[data-type="fried"] .face { filter: hue-rotate(-18deg) saturate(2.6) brightness(.85); }
+
+/* 6. 하늘날닭: 날개 펴고 살짝 떠 있음 + 조종사 고글 */
+.pet[data-type="sky"] .fbox { translate: 0 -.2em; animation: skyfloat 1.2s ease-in-out infinite; }
+@keyframes skyfloat { 50% { translate: 0 -.28em; } }
+.a-wing1, .a-wing2 { top: 26%; width: 32%; height: 24%; background: #fff7e6; border: 2px solid var(--line); z-index: -1; }
+.a-wing1 { left: -14%; border-radius: 80% 10% 40% 60%; transform: rotate(-24deg); }
+.a-wing2 { left: 70%; top: 18%; border-radius: 10% 80% 60% 40%; transform: rotate(24deg); }
+.a-goggle { left: 14%; top: 20%; font-size: .34em; }
+.a-scarf { left: 28%; top: 50%; width: 30%; height: 8%; background: #e8343c; border: 2px solid var(--line); }
+.a-scarftail { left: 54%; top: 52%; width: 28%; height: 7%; background: #e8343c; border: 2px solid var(--line); transform: rotate(-16deg); transform-origin: left center; }
+.a-gshadow { left: 22%; top: 118%; width: 56%; height: 9%; background: rgba(0, 0, 0, .25); border-radius: 50%; }
+.pet.rare .a-wing1, .pet.rare .a-wing2 { background: #bfe8ff; }
+.pet.rare .a-scarf, .pet.rare .a-scarftail { background: var(--cyan); }
+
+/* 7. 쌈닭: 권투 글러브 + 무서운 눈썹 + 화난 표시 */
+.a-glove1 { left: -18%; top: 38%; font-size: .38em; transform: scaleX(-1) rotate(-10deg); }
+.a-glove2 { left: 46%; top: 50%; font-size: .32em; }
+.a-brow { left: 20%; top: 29%; width: 22%; height: 6%; background: var(--line); transform: rotate(24deg); }
+.a-anger { left: 48%; top: 4%; font-size: .26em; }
+.a-band2 { left: 16%; top: 20%; width: 36%; height: 8%; background: #fff; border: 2px solid var(--line); }
+.pet.rare .a-band2 { background: var(--yellow); }
 .mark {
   position: absolute;
   left: 50%;
@@ -472,7 +549,7 @@ body[data-level="5"] { --bar: var(--yellow); }
     </div>
     <div class="hud-right">
       <div class="yard noxp" id="stats" title="지금까지 친 타자 수와 클릭 수 (무설치 앱에서는 다른 프로그램에서 한 것도 포함)">
-        <span><b>타자</b><i id="keyTotal">0</i></span><span><b>클릭</b><i id="clickTotal">0</i></span><span><b>LV5</b><i id="lv5Total">0</i></span>
+        <span><b>타자</b><i id="keyTotal">0</i></span><span><b>클릭</b><i id="clickTotal">0</i></span><span><b>LV5 점수</b><i id="lv5Total">0</i></span>
       </div>
       <button class="btn small noxp" id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false">메뉴</button>
     </div>
@@ -508,7 +585,7 @@ body[data-level="5"] { --bar: var(--yellow); }
         <button class="btn" type="button" id="skipBtn">건너뛰기</button>
         <button class="btn" type="button" id="backBtn" hidden>돌아가기</button>
       </div>
-      <p class="note">같은 닉네임으로 들어오면 이어서 할 수 있어요. 기록은 이 기기의 브라우저 안에 저장되고, 랭킹에는 닉네임과 타자·클릭·LV5 닭 수만 올라가요.</p>
+      <p class="note">같은 닉네임으로 들어오면 이어서 할 수 있어요. 기록은 이 기기의 브라우저 안에 저장되고, 랭킹에는 닉네임과 타자·클릭 수, LV5 점수만 올라가요.</p>
     </form>
   </div>
 </div>
@@ -522,9 +599,14 @@ body[data-level="5"] { --bar: var(--yellow); }
     </div>
     <h3 class="dex-sub">성장 단계</h3>
     <div class="dex-grid" id="dexGrowth"></div>
-    <h3 class="dex-sub">레벨 5 닭</h3>
+    <h3 class="dex-sub">시즌 1 닭 <span id="dexS1"></span></h3>
     <div class="dex-grid" id="dexSpecial"></div>
-    <p class="note">까만 칸은 아직 못 찾은 닭이에요. 희귀 색은 병아리가 될 때 1/5 확률로 나오고, 레벨 5가 되면 1/3 확률로 쌍란(알 2개)이 나와요.</p>
+    <h3 class="dex-sub">시즌 2 닭 <span id="dexS2"></span></h3>
+    <div class="dex-grid" id="dexSeason2"></div>
+    <h3 class="dex-sub">기타</h3>
+    <div class="dex-grid" id="dexEtc"></div>
+    <p class="note">까만 칸은 아직 못 찾은 닭이에요. 희귀 색은 병아리가 될 때 1/5 확률로 나오고, 레벨 5가 되면 1/3 확률로 쌍란(알 2개)이 나와요.
+      시즌 1 도감(성장 단계 + 시즌 1 닭)을 채우면 선물을 받고, LV5 점수 150점까지 넘기면 시즌 2가 시작돼요.</p>
   </div>
 </div>
 
@@ -543,13 +625,27 @@ body[data-level="5"] { --bar: var(--yellow); }
 
 <!-- 패치 노트: 한 번만 보여요 (확인을 누르면 닫히고 다시 안 떠요) -->
 <div class="overlay dialog noxp" id="noticeScreen" role="dialog" aria-modal="true" aria-labelledby="noticeTitle" hidden>
-  <div class="panel notice-box">
-    <h2 id="noticeTitle">📢 패치 노트</h2>
+  <div class="panel notice-box away-box">
+    <h2 id="noticeTitle">📢 패치 노트 · 시즌 2 업데이트</h2>
     <ol>
-      <li><b>일간 랭킹</b>이 생겼어요! (메뉴 → 랭킹 → 일간)</li>
-      <li>일간 랭킹 <b>1등</b>(타자·클릭·LV5 닭 부문별)은 다음 날 <b>1등이닭</b>을 받아요. 마당에 생긴 <b>황금알을 더블클릭</b>하면 황금 왕관을 쓴 1등이닭이 나와요!</li>
+      <li><b>🌟 시즌 2</b>가 생겼어요! <b>LV5 점수 150점 이상</b> + <b>시즌 1 도감 완성</b>(1등이닭 제외)이면 시즌 2가 시작돼요.</li>
+      <li>시즌 2에서는 알에서 <b>새로운 닭 7종</b>이 나와요! (희귀 색도 있어요)
+        <div class="notice-pets" data-pets="robot dino alien ghost fried sky fight"></div></li>
+      <li>시즌 2 닭은 모든 단계에서 <b>경험치가 2배</b> 필요해요. 대신 <b>LV5 점수는 한 마리에 2점</b>! 공평한 경쟁을 위해 'LV5 닭 수'가 <b>'LV5 점수'</b>로 바뀌었어요.</li>
+      <li><b>🎁 시즌 1 도감을 완성</b>하면 선물상자 보상! 과연 무엇이 들어 있을까요?
+        <div class="notice-pets" data-pets="xmas" data-dark="1"></div></li>
+      <li>👑 <b>1등이닭</b>(일간 랭킹 1등 보상)은 시즌과 상관없이 계속 받을 수 있어요.</li>
     </ol>
     <div class="btns"><button class="btn" type="button" id="noticeOk">확인</button></div>
+  </div>
+</div>
+
+<!-- 알림 창: 도감 완성, 시즌 2 시작 등 -->
+<div class="overlay dialog noxp" id="msgScreen" role="dialog" aria-modal="true" aria-labelledby="msgTitle" hidden>
+  <div class="panel notice-box">
+    <h2 id="msgTitle"></h2>
+    <div class="msg-body" id="msgBody"></div>
+    <div class="btns"><button class="btn" type="button" id="msgOk">확인</button></div>
   </div>
 </div>
 
@@ -588,7 +684,7 @@ body[data-level="5"] { --bar: var(--yellow); }
       <span id="rankState"></span>
       <button class="btn small" type="button" id="rankToggle"></button>
     </div>
-    <p class="note">랭킹에는 닉네임과 타자·클릭 수, 다 키운 LV5 닭 수만 올라가요. 참여를 끄면 랭킹에 올라간 내 기록이 지워지고, 다시 켜면 지금까지의 기록으로 다시 올라가요. '손님'으로 하면 참여할 수 없어요.</p>
+    <p class="note">랭킹에는 닉네임과 타자·클릭 수, LV5 점수만 올라가요. 참여를 끄면 랭킹에 올라간 내 기록이 지워지고, 다시 켜면 지금까지의 기록으로 다시 올라가요. '손님'으로 하면 참여할 수 없어요.</p>
   </div>
 </div>
 
@@ -618,30 +714,49 @@ const RANK_URL = 'https://script.google.com/macros/s/AKfycbygH5pJT9obaf54r9T8JMH
 const RANK_EVERY_SEC = 60;              // 몇 초마다 늘어난 기록을 랭킹에 보낼지
 const RANK_SEASON = 3;                  // 올리면 모두가 랭킹에 기록을 한 번 새로 보내요 (3: 저장된 누적 기록으로 다시 맞춤)
 
-/* 레벨 5에서 무작위로 하나가 나와요 (모두 같은 확률). special인 닭은 키워서는 안 나오고 보상으로만 받아요 */
+/* 레벨 5에서 지금 시즌의 닭 중 무작위로 하나가 나와요 (모두 같은 확률). special인 닭은 키워서는 안 나오고 보상으로만 받아요
+   번호(순서)가 저장 기록에 쓰이니, 새 닭은 꼭 맨 뒤에 붙여요 */
 const TYPES = [
-  { id: 'ninja',  name: '닌자닭' },
-  { id: 'super',  name: '슈퍼닭' },
-  { id: 'sword',  name: '검사닭' },
-  { id: 'wizard', name: '마법사닭' },
-  { id: 'gold',   name: '황금 닭' },
-  { id: 'rich',   name: '프라닭' },
-  { id: 'tired',  name: '힘들닭' },
-  { id: 'champ',  name: '1등이닭', special: true }   // 일간 랭킹 1등 보상 (황금 왕관)
+  { id: 'ninja',  name: '닌자닭',  season: 1 },
+  { id: 'super',  name: '슈퍼닭',  season: 1 },
+  { id: 'sword',  name: '검사닭',  season: 1 },
+  { id: 'wizard', name: '마법사닭', season: 1 },
+  { id: 'gold',   name: '황금 닭', season: 1 },
+  { id: 'rich',   name: '프라닭',  season: 1 },
+  { id: 'tired',  name: '힘들닭',  season: 1 },
+  { id: 'champ',  name: '1등이닭', special: true, season: 0 },           // 일간 랭킹 1등 보상 (황금 왕관) - 도감 '기타'
+  { id: 'xmas',   name: '크리스마스 닭', special: true, season: 1 },    // 시즌 1 도감 완성 보상 (선물상자), 희귀 없음
+  { id: 'robot',  name: '로봇닭',  season: 2 },
+  { id: 'dino',   name: '공룡이닭', season: 2 },
+  { id: 'alien',  name: '외계닭',  season: 2 },
+  { id: 'ghost',  name: '죽었닭',  season: 2 },
+  { id: 'fried',  name: '치킨이닭', season: 2, emoji: '🍗' },          // 닭이 아니라 치킨 닭다리
+  { id: 'sky',    name: '하늘날닭', season: 2 },
+  { id: 'fight',  name: '쌈닭',   season: 2 }
 ];
+/* 시즌 2: LV5 점수가 SEASON2_SCORE 이상이고 시즌 1 도감(보상 닭 빼고)을 다 채우면 시작해요.
+   시즌 2 닭은 모든 단계에서 경험치가 2배 필요하고, 대신 LV5 점수는 한 마리에 2점이에요 */
+const SEASON2_SCORE = 150;
+const needOf = (s, level) => NEED[level] * (s.season === 2 ? 2 : 1);
+const scoreOf = (k) => (k >= 0 && TYPES[k].season === 2 ? 2 : 1);
 
-/* 도감: 성장 단계 7칸(알, 병아리, 중간 닭, 큰 닭 + 희귀 색) + 레벨 5 닭 14칸(7종 × 보통/희귀) + 보상 닭 1칸 = 22칸 */
+/* 도감: 성장 단계 7칸(알, 병아리, 중간 닭, 큰 닭 + 희귀 색) + 시즌 1 닭 14칸 + 크리스마스 닭 + 시즌 2 닭 14칸 + 기타(1등이닭) = 37칸 */
 function dexKey(level, k, c) {
   if (level <= 1) return '1:-1:0';
   if (level >= MAX_LEVEL && k >= 0) return '5:' + k + ':' + c;
   return Math.min(level, 4) + ':-1:' + c;     // 예전 버전에서 키운 보통 큰 닭은 레벨 4 칸으로 쳐요
 }
 const DEX = [[1, -1, 0], [2, -1, 0], [2, -1, 1], [3, -1, 0], [3, -1, 1], [4, -1, 0], [4, -1, 1]];
-TYPES.forEach((t, i) => { if (t.special) DEX.push([5, i, 0]); else DEX.push([5, i, 0], [5, i, 1]); });
+for (const season of [1, 2, 0]) TYPES.forEach((t, i) => { if (t.season !== season) return; if (t.special) DEX.push([5, i, 0]); else DEX.push([5, i, 0], [5, i, 1]); });
 const CHAMP = TYPES.findIndex((t) => t.id === 'champ');
-const NORMAL_TYPES = TYPES.map((t, i) => i).filter((i) => !TYPES[i].special);
-const randomType = () => NORMAL_TYPES[Math.floor(Math.random() * NORMAL_TYPES.length)];
+const XMAS = TYPES.findIndex((t) => t.id === 'xmas');
+const seasonTypes = (n) => TYPES.map((t, i) => i).filter((i) => !TYPES[i].special && TYPES[i].season === n);
+const randomType = (s) => { const pool = seasonTypes(s && s.season === 2 ? 2 : 1); return pool[Math.floor(Math.random() * pool.length)]; };
+const dexGroup = ([l, k]) => (l < MAX_LEVEL ? 'grow' : TYPES[k].season);   // 'grow' 성장 단계, 1 시즌 1, 2 시즌 2, 0 기타
 const DEX_KEYS = DEX.map(([l, k, c]) => dexKey(l, k, c));
+/* 시즌 1 도감 완성 = 성장 단계 7칸 + 시즌 1 닭 14칸 (보상 닭은 빼요) */
+const S1_KEYS = DEX.filter((e) => { const g = dexGroup(e); return g === 'grow' || (g === 1 && !TYPES[e[1]].special); }).map(([l, k, c]) => dexKey(l, k, c));
+const season1Done = (s) => S1_KEYS.every((key) => s.dex.includes(key));
 function discover(s, level, k, c) {     // 처음 보는 모습이면 도감에 적고 true
   const key = dexKey(level, k, c);
   if (s.dex.includes(key)) return false;
@@ -656,7 +771,7 @@ function discoverChain(s, level, k, c) { // 이 닭이 거쳐 온 단계를 모�
    각자 다른 건 c(0 보통, 1 희귀 색)와 k(레벨 5 종류 번호, -1 = 아직 없음)뿐이에요 */
 const newEgg = () => ({ k: -1, c: 0 });
 function freshState() {                 // eggs: 레벨 5가 되면 낳을 알 수 / flock: 다 키운 닭들 / dex: 도감 / keys, clicks: 누적 타자·클릭 수
-  return { level: 1, xp: 0, tap: 0, coop: 0, eggs: 0, keys: 0, clicks: 0, brood: [newEgg()], flock: [], store: {}, gold: 0, dex: [dexKey(1, -1, 0)], rank: freshRank() };
+  return { level: 1, xp: 0, tap: 0, coop: 0, eggs: 0, keys: 0, clicks: 0, brood: [newEgg()], flock: [], store: {}, gold: 0, gift: 0, season: 1, dex: [dexKey(1, -1, 0)], rank: freshRank() };
 }
 /* 보관함(store): 'k:c'(종류:색) → 마리 수. 마당(flock)과 보관함을 합치면 키운 LV5 닭 수(coop)와 같아요 */
 function storeAdd(s, k, c, n) {
@@ -665,9 +780,13 @@ function storeAdd(s, k, c, n) {
   if (s.store[key] <= 0) delete s.store[key];
 }
 function storeTotal(s) { return Object.values(s.store).reduce((a, b) => a + b, 0); }
-/* 키운 LV5 닭 수(랭킹의 LV5)에는 보상으로 받은 1등이닭을 넣지 않아요 */
+/* LV5 점수(랭킹의 LV5): 키운 LV5 닭 한 마리에 1점, 시즌 2 닭은 2점. 보상으로 받은 닭(1등이닭, 크리스마스 닭)은 넣지 않아요 */
+const isReward = (k) => k >= 0 && TYPES[k].special;
 function raisedCount(s) {
-  return s.flock.filter((f) => f.k !== CHAMP).length + storeTotal(s) - (s.store[CHAMP + ':0'] || 0);
+  let n = 0;
+  for (const f of s.flock) if (!isReward(f.k)) n += scoreOf(f.k);
+  for (const key of Object.keys(s.store)) { const k = Number(key.split(':')[0]); if (!isReward(k)) n += scoreOf(k) * s.store[key]; }
+  return n;
 }
 /* 랭킹 정보: on 참여 여부(기본 참여), id 이 기록만의 비밀 번호, keys/clicks/lv5 지금까지 랭킹에 보낸 양, joined 등록됐는지 */
 function newRankId() {
@@ -680,13 +799,13 @@ function freshRank(id, on) {
 }
 function gainXp(s) {
   s.xp += 1;
-  if (s.xp < NEED[s.level]) return { type: 'xp' };
+  if (s.xp < needOf(s, s.level)) return { type: 'xp' };
   s.level += 1;
   s.xp = 0;
   const found = [];
   for (const b of s.brood) {
     if (s.level === 2) b.c = Math.random() < RARE_CHANCE ? 1 : 0;   // 색은 병아리 때 정해져서 끝까지 이어져요
-    if (s.level === MAX_LEVEL) b.k = randomType();
+    if (s.level === MAX_LEVEL) b.k = randomType(s);
     if (discover(s, s.level, b.k, b.c)) found.push(dexKey(s.level, b.k, b.c));
   }
   if (s.level === MAX_LEVEL) {          // 알을 몇 개 낳을지 지금 정해 둬요: 키우는 닭 수와 상관없이 1개, 쌍란이면 2개
@@ -709,7 +828,7 @@ function hatchNext(s) {                 // 레벨 5가 되면 다 큰 닭들은 
   for (const b of s.brood) {
     if (s.flock.length < FIELD_MAX) s.flock.push({ k: b.k, c: b.c });
     else storeAdd(s, b.k, b.c, 1);      // 마당이 꽉 차면 보관함으로
-    s.coop += 1;
+    s.coop += scoreOf(b.k);
   }
   const eggs = Math.max(1, Math.min(2, s.eggs || 1));
   s.brood = Array.from({ length: eggs }, newEgg);
@@ -724,7 +843,7 @@ function hatchNext(s) {                 // 레벨 5가 되면 다 큰 닭들은 
 function snapshotOf(s) {
   const c = {
     level: s.level, xp: s.xp, tap: s.tap, coop: s.coop, eggs: s.eggs, keys: s.keys, clicks: s.clicks, rank: Object.assign({}, s.rank),
-    brood: s.brood.map((b) => ({ k: b.k, c: b.c })), flock: s.flock.slice(), store: Object.assign({}, s.store), gold: s.gold, dex: s.dex.slice()
+    brood: s.brood.map((b) => ({ k: b.k, c: b.c })), flock: s.flock.slice(), store: Object.assign({}, s.store), gold: s.gold, gift: s.gift, season: s.season, dex: s.dex.slice()
   };
   if (c.level >= MAX_LEVEL) hatchNext(c);
   return c;
@@ -750,6 +869,8 @@ function normalizeSaved(d) {
     rank: null,
     gold: toInt(d.gold, 0, 999),     // 아직 안 깬 황금알 (일간 1등 보상)
     seen: Math.max(0, Math.floor(Number(d.seen) || 0)),   // 마지막으로 저장한 때 (자리 비운 시간 계산용)
+    gift: toInt(d.gift, 0, 1),       // 아직 안 연 선물상자 (시즌 1 도감 완성 보상)
+    season: d.season === 2 ? 2 : 1,
     brood: [],
     flock: [],
     dex: []
@@ -761,7 +882,7 @@ function normalizeSaved(d) {
   s.store = {};
   if (!old && d.store && typeof d.store === 'object') {
     for (const key of Object.keys(d.store)) {
-      const m = /^(-1|\d):([01])$/.exec(key);
+      const m = /^(-1|\d{1,2}):([01])$/.exec(key);
       if (m && Number(m[1]) < TYPES.length) storeAdd(s, Number(m[1]), Number(m[2]), toInt(d.store[key], 0, 99999));
     }
   }
@@ -775,12 +896,12 @@ function normalizeSaved(d) {
   for (const b of s.brood) {
     if (s.level < 2) b.c = 0;
     if (s.level < MAX_LEVEL) b.k = -1;
-    else if (b.k < 0) b.k = randomType();
+    else if (b.k < 0) b.k = randomType(s);
   }
   for (const f of s.flock) discoverChain(s, MAX_LEVEL, f.k, f.c);   // 도감이 없던 기록도 키운 닭으로 채워 줘요
   for (const b of s.brood) discoverChain(s, s.level, b.k, b.c);
   if (s.level >= top) hatchNext(s);
-  else s.xp = Math.min(s.xp, NEED[s.level] - 1);
+  else s.xp = Math.min(s.xp, needOf(s, s.level) - 1);
   const rk = (d.rank && typeof d.rank === 'object') ? d.rank : {};
   s.rank = freshRank(/^[a-f0-9]{32}$/.test(String(rk.id)) ? String(rk.id) : null, rk.on !== false);
   s.rank.keys = Math.min(toInt(rk.keys, 0, 1e12), s.keys);
@@ -813,7 +934,15 @@ const ACC = {
   gold: '<span class="a-shine">✨</span><span class="a-shine2">✨</span>',
   rich: '<span class="a-tophat">🎩</span><span class="a-money">💰</span>',
   tired: '<i class="a-pole"></i><i class="a-bag"></i><i class="a-tube"></i><span class="a-aid">🩹</span><span class="a-sweat">💦</span>',
-  champ: '<span class="a-crown">👑</span><span class="a-medal">🥇</span>'
+  champ: '<span class="a-crown">👑</span><span class="a-medal">🥇</span>',
+  xmas: '<i class="a-coat"></i><i class="a-belt"></i><i class="a-buckle"></i><i class="a-coattrim"></i><i class="a-santa"></i><i class="a-santatrim"></i><i class="a-santaball"></i>',
+  robot: '<i class="a-ant"></i><i class="a-antball"></i><i class="a-visor"></i><span class="a-gear">⚙️</span><span class="a-bolt">🔩</span>',
+  dino: '<i class="a-dspike"></i><i class="a-dhood"></i><i class="a-deye"></i><i class="a-dteeth"></i>',
+  alien: '<i class="a-horn1"></i><i class="a-horn2"></i><i class="a-hball1"></i><i class="a-hball2"></i><span class="a-ufo">🛸</span>',
+  ghost: '<i class="a-halo"></i><span class="a-boo">👻</span>',
+  fried: '<span class="a-steam">♨️</span>',
+  sky: '<i class="a-gshadow"></i><i class="a-wing1"></i><i class="a-wing2"></i><i class="a-scarftail"></i><i class="a-scarf"></i><span class="a-goggle">🥽</span>',
+  fight: '<i class="a-band2"></i><i class="a-brow"></i><span class="a-anger">💢</span><span class="a-glove1">🥊</span><span class="a-glove2">🥊</span>'
 };
 function nameOf(level, look) {
   const base = level >= MAX_LEVEL && look.k >= 0 ? TYPES[look.k].name : STAGES[level].name;
@@ -957,7 +1086,7 @@ function applyLook(c, level, look) {
   if (c.lookKey === key) return;
   c.lookKey = key;
   const type = level >= MAX_LEVEL && look.k >= 0 ? TYPES[look.k].id : '';
-  c.face.textContent = STAGES[level].emoji;
+  c.face.textContent = (type && TYPES[look.k].emoji) || STAGES[level].emoji;
   c.pet.classList.toggle('rare', level >= 2 && look.c === 1);
   c.pet.dataset.type = type;
   c.pet.dataset.lv = String(level);
@@ -1109,6 +1238,7 @@ function buildWorld() {
   measure();
   for (const f of state.flock) makeChar(MAX_LEVEL, 'npc', null, { k: f.k, c: f.c });
   for (let i = 0; i < state.gold; i++) makeGoldEgg();
+  if (state.gift > 0) makeGift();
   const n = state.brood.length;
   mine = state.brood.map((b, i) => makeChar(state.level, 'me', {
     x: minX + (maxX - minX) * (i + 1) / (n + 1),
@@ -1138,7 +1268,7 @@ function render() {
     bar.setAttribute('aria-valuemax', '1');
     bar.setAttribute('aria-valuenow', '1');
   } else {
-    const need = NEED[state.level];
+    const need = needOf(state, state.level);
     xpText.textContent = state.xp + ' / ' + need;
     fill.style.width = (state.xp / need * 100) + '%';
     fill.classList.remove('max');
@@ -1150,7 +1280,7 @@ function render() {
   keyTotalEl.textContent = shortNum(state.keys);
   clickTotalEl.textContent = shortNum(state.clicks);
   $('lv5Total').textContent = shortNum(state.coop);
-  $('stats').setAttribute('aria-label', '누적 타자 ' + state.keys + '번, 클릭 ' + state.clicks + '번, 키운 LV5 닭 ' + state.coop + '마리');
+  $('stats').setAttribute('aria-label', '누적 타자 ' + state.keys + '번, 클릭 ' + state.clicks + '번, LV5 점수 ' + state.coop + '점');
   $('storeCount').textContent = storeTotal(state) ? String(storeTotal(state)) : '';
   dexCount.textContent = state.dex.length + '/' + DEX.length;
   menuBtn.classList.toggle('has-new', newFound.length > 0);
@@ -1183,8 +1313,14 @@ function dexCard([level, k, c]) {
 }
 function openDex() {
   dexTotal.textContent = state.dex.length + ' / ' + DEX.length;
-  dexGrowth.replaceChildren(...DEX.filter((e) => e[0] < MAX_LEVEL).map(dexCard));
-  dexSpecial.replaceChildren(...DEX.filter((e) => e[0] >= MAX_LEVEL).map(dexCard));
+  const group = (g) => DEX.filter((e) => dexGroup(e) === g);
+  const got = (list) => list.filter(([l, k, c]) => state.dex.includes(dexKey(l, k, c))).length + '/' + list.length;
+  dexGrowth.replaceChildren(...group('grow').map(dexCard));
+  dexSpecial.replaceChildren(...group(1).map(dexCard));
+  $('dexSeason2').replaceChildren(...group(2).map(dexCard));
+  $('dexEtc').replaceChildren(...group(0).map(dexCard));
+  $('dexS1').textContent = '(' + got(group(1)) + ')';
+  $('dexS2').textContent = '(' + got(group(2)) + ')' + (state.season === 2 ? ' · 지금 시즌' : '');
   newFound = [];
   dexScreen.hidden = false;
   dexClose.focus();
@@ -1337,7 +1473,7 @@ function drawRank() {
   const b = rankData[rankPeriod];
   rankTitle.textContent = rankPeriod === 'daily' ? '일간 랭킹 (' + rankData.day.slice(5).replace('-', '/') + ')'
     : rankPeriod === 'weekly' ? '주간 랭킹 (' + rankData.week.slice(5).replace('-', '/') + ' 월요일부터)' : '누적 랭킹';
-  rankGrid.replaceChildren(rankColumn('타자', '타', b.keys), rankColumn('클릭', '번', b.clicks), rankColumn('LV5 닭', '마리', b.lv5));
+  rankGrid.replaceChildren(rankColumn('타자', '타', b.keys), rankColumn('클릭', '번', b.clicks), rankColumn('LV5 점수', '점', b.lv5));
 }
 const rankTitle = $('rankTitle');
 async function loadRank() {
@@ -1548,25 +1684,50 @@ function burstAt(x, y, n) {             // 그 자리에서 반짝이를 터뜨�
   }
   restart(stage, 'flash');
 }
-function hatchGold(c) {
-  if (state.gold <= 0) return;
-  state.gold -= 1;
+/* 선물상자: 시즌 1 도감 완성 보상. 더블클릭하면 크리스마스 닭이 나와요 */
+function makeGift(at) {
+  const c = makeChar(1, 'gift', at || null, { k: -1, c: 0 });
+  c.el.classList.add('goldegg');
+  c.face.textContent = '🎁';
+  c.acc.innerHTML = '<span class="a-shine">✨</span>';
+  c.pause = 1e9;
+  const tag = document.createElement('span');
+  tag.className = 'tag';
+  tag.textContent = '더블클릭!';
+  tag.setAttribute('aria-hidden', 'true');
+  c.pos.appendChild(tag);
+  c.tag = tag;
+  return c;
+}
+/* 보상 상자(황금알, 선물상자)를 열면: 반짝 터지고, 그 자리에 보상 닭이 나와요 (마당이 꽉 차면 보관함으로) */
+function openReward(c, k) {
   const r = c.pet.getBoundingClientRect();
   const x = r.left + r.width / 2, y = r.top + r.height / 2;
   const at = { x: c.x, y: c.y };
   removeChar(c);
   burstAt(x, y, 28);
-  const look = { k: CHAMP, c: 0 };
   if (state.flock.length < FIELD_MAX) {
-    state.flock.push(look);
-    const ch = makeChar(MAX_LEVEL, 'npc', at, { k: CHAMP, c: 0 });
-    playAnim(ch, 'evolve');
+    state.flock.push({ k, c: 0 });
+    playAnim(makeChar(MAX_LEVEL, 'npc', at, { k, c: 0 }), 'evolve');
   } else {
-    storeAdd(state, CHAMP, 0, 1);
+    storeAdd(state, k, 0, 1);
     spawnFloat(x, y - 30, '보관함으로!');
   }
-  if (discover(state, MAX_LEVEL, CHAMP, 0)) newFound.push(dexKey(MAX_LEVEL, CHAMP, 0));
+  if (discover(state, MAX_LEVEL, k, 0)) newFound.push(dexKey(MAX_LEVEL, k, 0));
+}
+function hatchGold(c) {
+  if (state.gold <= 0) return;
+  state.gold -= 1;
+  openReward(c, CHAMP);
   showBanner('1등이닭!', '황금알에서 황금 왕관을 쓴 1등이닭이 나왔다!', 2400);
+  save();
+  render();
+}
+function openGift(c) {
+  if (state.gift <= 0) return;
+  state.gift = 0;
+  openReward(c, XMAS);
+  showBanner('크리스마스 닭!', '선물상자에서 산타 옷을 입은 크리스마스 닭이 나왔다!', 2600);
   save();
   render();
 }
@@ -1574,13 +1735,58 @@ document.addEventListener('dblclick', (e) => {
   if (inputBlocked() || locked) return;
   for (let i = chars.length - 1; i >= 0; i--) {
     const c = chars[i];
-    if (c.kind !== 'gold') continue;
+    if (c.kind !== 'gold' && c.kind !== 'gift') continue;
     const r = c.pet.getBoundingClientRect();
-    if (e.clientX >= r.left - 8 && e.clientX <= r.right + 8 && e.clientY >= r.top - 8 && e.clientY <= r.bottom + 8) { hatchGold(c); return; }
+    if (e.clientX >= r.left - 8 && e.clientX <= r.right + 8 && e.clientY >= r.top - 8 && e.clientY <= r.bottom + 8) {
+      if (c.kind === 'gift') openGift(c); else hatchGold(c);
+      return;
+    }
   }
 });
+
+/* ---------- 도감 완성 보상과 시즌 2 ----------
+   checkMilestones는 기록만 바꾸고 무슨 일이 생겼는지 알려 줘요. 화면(선물상자, 알림 창)은 announce가 맡아요 */
+function checkMilestones(s) {
+  const r = { gift: false, season2: false };
+  if (!season1Done(s)) return r;
+  if (!s.gift && !s.dex.includes(dexKey(MAX_LEVEL, XMAS, 0))) { s.gift = 1; r.gift = true; }
+  if (s.season === 1 && s.coop >= SEASON2_SCORE && s.level < MAX_LEVEL) {
+    s.season = 2;                       // 키우던 알은 시즌 2 알로 바뀌어요
+    s.brood = [newEgg()];
+    s.level = 1;
+    s.xp = 0;
+    s.tap = 0;
+    s.eggs = 0;
+    r.season2 = true;
+  }
+  return r;
+}
+const msgQueue = [];
+const msgScreen = $('msgScreen');
+function queueMsg(title, html) { msgQueue.push({ title, html }); showNextMsg(); }
+function showNextMsg() {
+  if (!msgScreen.hidden || !msgQueue.length || !started) return;
+  if (!noticeScreen.hidden || !awayScreen.hidden || !startScreen.hidden) return;   // 다른 창이 닫히면 이어서 보여 줘요
+  const m = msgQueue.shift();
+  $('msgTitle').textContent = m.title;
+  $('msgBody').innerHTML = m.html;
+  msgScreen.hidden = false;
+  $('msgOk').focus();
+}
+$('msgOk').addEventListener('click', () => { msgScreen.hidden = true; showNextMsg(); });
+function announce(r, spawnGift) {
+  if (r.gift) {
+    if (spawnGift) makeGift();
+    queueMsg('📖 도감 작업 완료!', '<p>시즌 1 도감을 모두 채웠어요! 축하해요!</p><p>마당에 생긴 <b>🎁 선물상자를 더블클릭</b>해 보세요.</p>');
+    sparkle(30);
+  }
+  if (r.season2) {
+    queueMsg('🌟 시즌 2 시작!', '<p>LV5 점수 ' + SEASON2_SCORE + '점과 시즌 1 도감을 모두 달성했어요!</p><p>이제 알에서 <b>시즌 2 닭</b>이 나와요. 키우던 알은 시즌 2 알로 바뀌었어요.</p>'
+      + '<p>시즌 2 닭은 모든 단계에서 <b>경험치가 2배</b> 필요하지만, <b>LV5 점수는 한 마리에 2점</b>이에요.</p>');
+  }
+}
 /* 서버가 알려 준 보상(어제 부문별 1등)을 받아요. 서버가 "처음 받음"이라고 해야만 황금알이 생겨요 */
-const METRIC_NAMES = { keys: '타자', clicks: '클릭', lv5: 'LV5 닭' };
+const METRIC_NAMES = { keys: '타자', clicks: '클릭', lv5: 'LV5 점수' };
 async function claimRewards(list, rk) {
   if (!Array.isArray(list)) return;
   for (const w of list) {
@@ -1687,11 +1893,14 @@ function onLevelUp(level, found) {
     save();                             // 이 순간 이미 "알을 낳은 상태"로 저장돼요
     hatchTimer = setTimeout(() => {
 
-      const eggs = hatchNext(state);
+      let eggs = hatchNext(state);
+      const ms = checkMilestones(state);
+      if (ms.season2) eggs = 1;
       locked = false;
       graduate();
       render();
       save();
+      announce(ms, true);
       sparkle(10 + eggs * 4);
       if (eggs === 2) showBanner('TWIN EGGS!', '쌍란이다! 알이 2개 나타났다!', 2000);
       else showBanner('NEW EGG!', '새 알이 나타났다!', 1600);
@@ -1702,7 +1911,7 @@ function onLevelUp(level, found) {
 
 /* ---------- 입력: 클릭/터치는 화면 어디든 경험치 1, 키보드는 3번에 1 ---------- */
 function inputBlocked() {               // 시작 화면이나 확인 창이 떠 있으면 경험치를 세지 않아요
-  return !started || !startScreen.hidden || !confirmScreen.hidden || !dexScreen.hidden || !rankScreen.hidden || !storeScreen.hidden || !noticeScreen.hidden || !awayScreen.hidden;
+  return !started || !startScreen.hidden || !confirmScreen.hidden || !dexScreen.hidden || !rankScreen.hidden || !storeScreen.hidden || !noticeScreen.hidden || !awayScreen.hidden || !msgScreen.hidden;
 }
 function addClick(e) {
   state.clicks += 1;
@@ -1741,7 +1950,8 @@ document.addEventListener('keydown', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  if (!awayScreen.hidden) awayScreen.hidden = true;
+  if (!msgScreen.hidden) $('msgOk').click();
+  else if (!awayScreen.hidden) $('awayOk').click();
   else if (!confirmScreen.hidden) closeConfirm();
   else if (!dexScreen.hidden) { closeDex(); menuBtn.focus(); }
   else if (!rankScreen.hidden) { closeRank(); menuBtn.focus(); }
@@ -1800,6 +2010,7 @@ function startGame(name) {
   player = name;
   Object.assign(state, loadState(profileKey(name)) || freshState());
   started = true;
+  const ms = checkMilestones(state);    // 이미 조건을 넘긴 기록이면 여기서 바로 받아요
   lsSet(LAST_KEY, name);
   whoEl.textContent = name;
   whoEl.title = name;
@@ -1811,11 +2022,23 @@ function startGame(name) {
   rankError = '';
   setTimeout(rankSubmit, 3000);
   showNotice();
+  announce(ms, false);
 }
 /* 패치 노트: 이 기기(앱이면 이 프로그램 폴더)에서 한 번만 보여요. 새 공지를 띄우려면 NOTICE_ID와 내용을 바꿔요 */
-const NOTICE_ID = '2026-12-09-daily';
+const NOTICE_ID = '2026-12-season2';
 const noticeScreen = $('noticeScreen');
 let noticeSeen = false;                 // 저장이 안 되는 곳에서도 한 번 본 뒤엔 다시 안 띄워요
+/* 패치 노트 속 닭 그림: data-pets의 닭들을 도감 카드 모양으로, data-dark면 까만 그림자로(이름은 ???) */
+for (const box of document.querySelectorAll('.notice-pets')) {
+  const dark = box.dataset.dark === '1';
+  box.replaceChildren(...box.dataset.pets.split(' ').map((id) => {
+    const card = dexCard([MAX_LEVEL, TYPES.findIndex((t) => t.id === id), 0]);
+    card.classList.toggle('locked', dark);
+    card.classList.remove('fresh');
+    card.querySelector('.nm').textContent = dark ? '???' : TYPES.find((t) => t.id === id).name;
+    return card;
+  }));
+}
 function showNotice() {
   if (noticeSeen || lsGet('dhg:notice') === NOTICE_ID) return;
   noticeScreen.hidden = false;
@@ -1825,6 +2048,7 @@ $('noticeOk').addEventListener('click', () => {
   noticeSeen = true;
   lsSet('dhg:notice', NOTICE_ID);
   noticeScreen.hidden = true;
+  showNextMsg();
 });
 startForm.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -1909,7 +2133,7 @@ let lastPollAt = 0;
 function levelUpsIn(n) {                // 경험치 n을 넣으면 레벨업이 몇 번 생기는지
   let lv = state.level >= MAX_LEVEL ? 1 : state.level, xp = state.level >= MAX_LEVEL ? 0 : state.xp, ups = 0;
   while (n > 0) {
-    const need = NEED[lv] - xp;
+    const need = needOf(state, lv) - xp;
     if (n < need) break;
     n -= need;
     ups += 1;
@@ -1920,7 +2144,7 @@ function levelUpsIn(n) {                // 경험치 n을 넣으면 레벨업이
 }
 function applyAwayQuietly(addC, addK, awayMs) {
   const coop0 = state.coop;
-  const got = {}, found = [];
+  const got = {}, found = [], ms = { gift: false, season2: false };
   while (awayBank > 0) {
     awayBank -= 1;
     const r = gainXp(state);
@@ -1929,6 +2153,9 @@ function applyAwayQuietly(addC, addK, awayMs) {
     if (r.level === MAX_LEVEL) {
       for (const b of state.brood) { const key = b.k + ':' + b.c; got[key] = (got[key] || 0) + 1; }
       hatchNext(state);
+      const r = checkMilestones(state);   // 도중에 시즌 2가 되면 남은 경험치는 시즌 2 알로 들어가요
+      ms.gift = ms.gift || r.gift;
+      ms.season2 = ms.season2 || r.season2;
     }
   }
   clearWorld();
@@ -1939,7 +2166,7 @@ function applyAwayQuietly(addC, addK, awayMs) {
   // 창 채우기
   const mins = Math.floor(awayMs / 60000);
   $('awayTime').textContent = mins >= 1 ? (mins >= 60 ? Math.floor(mins / 60) + '시간 ' + (mins % 60) + '분' : mins + '분') + ' 동안 모은 기록이에요' : '';
-  const stats = [['클릭', addC, '번'], ['타자', addK, '타'], ['LV5 닭', state.coop - coop0, '마리']].map(([t, v, u]) => {
+  const stats = [['클릭', addC, '번'], ['타자', addK, '타'], ['LV5 점수', state.coop - coop0, '점']].map(([t, v, u]) => {
     const li = document.createElement('li');
     const b = document.createElement('b');
     b.textContent = '+' + v.toLocaleString() + u;
@@ -1961,8 +2188,9 @@ function applyAwayQuietly(addC, addK, awayMs) {
   awayScreen.hidden = false;
   $('awayOk').focus();
   sparkle(found.length ? 30 : 18);
+  announce(ms, false);              // 선물상자는 buildWorld가 이미 놓았어요
 }
-$('awayOk').addEventListener('click', () => { awayScreen.hidden = true; });
+$('awayOk').addEventListener('click', () => { awayScreen.hidden = true; showNextMsg(); });
 async function pollAway() {
   if (!started) return;                 // 게임이 시작된 뒤에만 받아요 (그 전엔 앱이 계속 모아 둬요)
   try {
@@ -2001,7 +2229,7 @@ async function pollAway() {
   }
   showSaveState();
   drainAway();
-  if (reloadWanted && !locked && awayBank === 0 && startScreen.hidden && confirmScreen.hidden && rankScreen.hidden && storeScreen.hidden && noticeScreen.hidden && awayScreen.hidden) reloadForUpdate();
+  if (reloadWanted && !locked && awayBank === 0 && startScreen.hidden && confirmScreen.hidden && rankScreen.hidden && storeScreen.hidden && noticeScreen.hidden && awayScreen.hidden && msgScreen.hidden) reloadForUpdate();
 }
 /* 위젯으로: 기록을 확실히 저장한 뒤, 앱이 이 창을 닫고 작은 알(위젯)을 띄워요 */
 const widgetBtn = $('widgetBtn');
