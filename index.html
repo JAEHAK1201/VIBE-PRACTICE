@@ -173,6 +173,15 @@ body[data-level="5"] { --bar: var(--yellow); }
 .notice-box ol { margin: 12px 0 16px; padding-left: 1.4em; font-size: 16px; line-height: 1.6; }
 .notice-box li + li { margin-top: 6px; }
 .notice-box .btns { display: flex; justify-content: center; }
+.away-box { width: min(560px, 100%); max-height: 100%; overflow: auto; }
+.away-time { margin: 0; color: #c9b8ff; font-size: 14px; }
+.away-stats { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; padding: 0; }
+.away-stats li { flex: 1 1 120px; padding: 6px 10px; background: #4b2f8a; border: 3px solid var(--line); text-align: center; font-size: 15px; }
+.away-stats b { display: block; color: var(--yellow); font-size: 20px; }
+.away-sub { margin: 0 0 6px; font-size: 15px; }
+.away-grid { margin-bottom: 10px; }
+.away-grid .dex-card { cursor: default; }
+.away-found { margin: 0 0 14px; color: var(--yellow); font-size: 15px; line-height: 1.5; }
 .rank-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; }
 .rank-col { background: #241547; border: 3px solid var(--line); padding: 8px; }
 .rank-col h3 { margin: 0 0 6px; font-size: 16px; font-weight: normal; color: var(--yellow); }
@@ -519,6 +528,19 @@ body[data-level="5"] { --bar: var(--yellow); }
   </div>
 </div>
 
+<!-- 자리 비운 동안 모인 것 요약: 많이 쌓였을 때 연출을 하나씩 보여 주는 대신 이 창 하나로 보여 줘요 -->
+<div class="overlay dialog noxp" id="awayScreen" role="dialog" aria-modal="true" aria-labelledby="awayTitle" hidden>
+  <div class="panel notice-box away-box">
+    <h2 id="awayTitle">🐣 자리 비운 동안</h2>
+    <p class="away-time" id="awayTime"></p>
+    <ul class="away-stats" id="awayStats"></ul>
+    <p class="away-sub" id="awayNewTitle">새로 생긴 LV5 닭</p>
+    <div class="dex-grid away-grid" id="awayGrid"></div>
+    <p class="away-found" id="awayFound"></p>
+    <div class="btns"><button class="btn" type="button" id="awayOk">확인</button></div>
+  </div>
+</div>
+
 <!-- 패치 노트: 한 번만 보여요 (확인을 누르면 닫히고 다시 안 떠요) -->
 <div class="overlay dialog noxp" id="noticeScreen" role="dialog" aria-modal="true" aria-labelledby="noticeTitle" hidden>
   <div class="panel notice-box">
@@ -727,6 +749,7 @@ function normalizeSaved(d) {
     clicks: toInt(d.clicks, 0, 1e12),
     rank: null,
     gold: toInt(d.gold, 0, 999),     // 아직 안 깬 황금알 (일간 1등 보상)
+    seen: Math.max(0, Math.floor(Number(d.seen) || 0)),   // 마지막으로 저장한 때 (자리 비운 시간 계산용)
     brood: [],
     flock: [],
     dex: []
@@ -892,7 +915,7 @@ function cleanName(s) {
 function profileKey(name) { return SAVE_PREFIX + name.normalize('NFC').toLowerCase(); }
 function save() {
   if (!started) return;
-  const d = Object.assign({ v: 3 }, snapshotOf(state));
+  const d = Object.assign({ v: 3, seen: Date.now() }, snapshotOf(state));
   if (!lsSet(profileKey(player), JSON.stringify(d)) && !APP_TOKEN) { storageOk = false; showSaveState(); }
 }
 function loadState(key) {
@@ -1679,7 +1702,7 @@ function onLevelUp(level, found) {
 
 /* ---------- 입력: 클릭/터치는 화면 어디든 경험치 1, 키보드는 3번에 1 ---------- */
 function inputBlocked() {               // 시작 화면이나 확인 창이 떠 있으면 경험치를 세지 않아요
-  return !started || !startScreen.hidden || !confirmScreen.hidden || !dexScreen.hidden || !rankScreen.hidden || !storeScreen.hidden || !noticeScreen.hidden;
+  return !started || !startScreen.hidden || !confirmScreen.hidden || !dexScreen.hidden || !rankScreen.hidden || !storeScreen.hidden || !noticeScreen.hidden || !awayScreen.hidden;
 }
 function addClick(e) {
   state.clicks += 1;
@@ -1718,7 +1741,8 @@ document.addEventListener('keydown', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  if (!confirmScreen.hidden) closeConfirm();
+  if (!awayScreen.hidden) awayScreen.hidden = true;
+  else if (!confirmScreen.hidden) closeConfirm();
   else if (!dexScreen.hidden) { closeDex(); menuBtn.focus(); }
   else if (!rankScreen.hidden) { closeRank(); menuBtn.focus(); }
   else if (!storeScreen.hidden) { closeStore(); menuBtn.focus(); }
@@ -1878,6 +1902,67 @@ function drainAway() {
   render();
   save();
 }
+/* 한 번에 많이 쌓였으면(레벨업이 2번 이상 생길 만큼) 연출을 하나씩 보여 주지 않고 바로 다 넣은 뒤, 요약 창 하나로 보여 줘요 */
+const AWAY_SUMMARY_UPS = 2;
+const awayScreen = $('awayScreen');
+let lastPollAt = 0;
+function levelUpsIn(n) {                // 경험치 n을 넣으면 레벨업이 몇 번 생기는지
+  let lv = state.level >= MAX_LEVEL ? 1 : state.level, xp = state.level >= MAX_LEVEL ? 0 : state.xp, ups = 0;
+  while (n > 0) {
+    const need = NEED[lv] - xp;
+    if (n < need) break;
+    n -= need;
+    ups += 1;
+    lv = lv + 1 >= MAX_LEVEL ? 1 : lv + 1;   // 레벨 5가 되면 알을 낳고 다시 레벨 1부터
+    xp = 0;
+  }
+  return ups;
+}
+function applyAwayQuietly(addC, addK, awayMs) {
+  const coop0 = state.coop;
+  const got = {}, found = [];
+  while (awayBank > 0) {
+    awayBank -= 1;
+    const r = gainXp(state);
+    if (r.type !== 'levelup') continue;
+    found.push(...r.found);
+    if (r.level === MAX_LEVEL) {
+      for (const b of state.brood) { const key = b.k + ':' + b.c; got[key] = (got[key] || 0) + 1; }
+      hatchNext(state);
+    }
+  }
+  clearWorld();
+  buildWorld();
+  newFound.push(...found);
+  render();
+  save();
+  // 창 채우기
+  const mins = Math.floor(awayMs / 60000);
+  $('awayTime').textContent = mins >= 1 ? (mins >= 60 ? Math.floor(mins / 60) + '시간 ' + (mins % 60) + '분' : mins + '분') + ' 동안 모은 기록이에요' : '';
+  const stats = [['클릭', addC, '번'], ['타자', addK, '타'], ['LV5 닭', state.coop - coop0, '마리']].map(([t, v, u]) => {
+    const li = document.createElement('li');
+    const b = document.createElement('b');
+    b.textContent = '+' + v.toLocaleString() + u;
+    li.append(t, b);
+    return li;
+  });
+  $('awayStats').replaceChildren(...stats);
+  const order = (key) => { const [k, c] = key.split(':').map(Number); return k * 2 + c; };
+  const keys = Object.keys(got).sort((a, b) => order(a) - order(b));
+  $('awayNewTitle').hidden = !keys.length;
+  $('awayGrid').replaceChildren(...keys.map((key) => {
+    const card = storeCard(key, got[key]).cloneNode(true);   // 보관함 카드 모양만 빌려 와요 (누르기 기능 없음)
+    card.removeAttribute('aria-label');
+    card.tabIndex = -1;
+    return card;
+  }));
+  const names = found.map((key) => { const [l, k, c] = key.split(':').map(Number); return nameOf(l, { k, c }); });
+  $('awayFound').textContent = names.length ? '✨ 도감 새로 발견! ' + names.join(', ') + ' (도감 ' + state.dex.length + '/' + DEX.length + ')' : '';
+  awayScreen.hidden = false;
+  $('awayOk').focus();
+  sparkle(found.length ? 30 : 18);
+}
+$('awayOk').addEventListener('click', () => { awayScreen.hidden = true; });
 async function pollAway() {
   if (!started) return;                 // 게임이 시작된 뒤에만 받아요 (그 전엔 앱이 계속 모아 둬요)
   try {
@@ -1897,7 +1982,12 @@ async function pollAway() {
       if (!myVer) myVer = d.ver;
       else if (d.ver !== myVer) reloadWanted = true;
     }
-    if (n > 0) {
+    const since = lastPollAt || state.seen || 0;
+    lastPollAt = Date.now();
+    if (n > 0 && !locked && mine.length && awayScreen.hidden && levelUpsIn(awayBank + n) >= AWAY_SUMMARY_UPS) {
+      awayBank += n;
+      applyAwayQuietly(addC, addK, since ? Date.now() - since : 0);
+    } else if (n > 0) {
       awayBank += n;
       const p = anchor();
       spawnFloat(p.x, p.y - 10, '+' + n);
@@ -1911,7 +2001,7 @@ async function pollAway() {
   }
   showSaveState();
   drainAway();
-  if (reloadWanted && !locked && awayBank === 0 && startScreen.hidden && confirmScreen.hidden && rankScreen.hidden && storeScreen.hidden && noticeScreen.hidden) reloadForUpdate();
+  if (reloadWanted && !locked && awayBank === 0 && startScreen.hidden && confirmScreen.hidden && rankScreen.hidden && storeScreen.hidden && noticeScreen.hidden && awayScreen.hidden) reloadForUpdate();
 }
 /* 위젯으로: 기록을 확실히 저장한 뒤, 앱이 이 창을 닫고 작은 알(위젯)을 띄워요 */
 const widgetBtn = $('widgetBtn');
