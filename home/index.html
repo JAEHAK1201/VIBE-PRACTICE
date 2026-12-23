@@ -535,7 +535,7 @@ function apply(c){const m=/^((?:[0-7][013][01]\d{15}[01]){16,19})(?:\+((?:\d{4}[
  // 예전 코드에 없던 가구 : 보던 모습이 바뀌지 않게 보관함으로
  for(const id of ALL.slice(ids.length)){const n=byId(id);Object.assign(n,n.def);n.out=id!=='wardrobe2'||ids.length>16;fit(n)}if(ids.length===16)nudge();
  const all=[...ids];for(const k of cp){const it=spawn(k.b,k.n);if(it){Object.assign(it,k.o);inLim(it);fit(it);it.g.position.set(it.x,0,it.z);all.push(it.id)}}mend(all);return true}
-let slots=[],linked=false;try{const v=JSON.parse(localStorage.getItem(SK)||'[]');if(Array.isArray(v))slots=v.filter(o=>o&&typeof o.c==='string'&&typeof o.n==='string')}catch{}
+const SK='cw7-slots-v2';let slots=[],linked=false;try{const v=JSON.parse(localStorage.getItem(SK)||'[]');if(Array.isArray(v))slots=v.filter(o=>o&&typeof o.c==='string'&&typeof o.n==='string')}catch{}
 const keep=()=>{try{localStorage.setItem(SK,JSON.stringify(slots));return true}catch{return false}};
 function list(){const u=$('slots');u.replaceChildren();$('none').hidden=!!slots.length;
  slots.forEach((o,i)=>{const l=document.createElement('li'),t=document.createElement('span'),a=document.createElement('button'),b=document.createElement('button');t.textContent=o.n;const m=document.createElement('small');m.textContent=o.t||'';t.append(m);a.textContent='불러오기';b.textContent='삭제';b.className='del';
