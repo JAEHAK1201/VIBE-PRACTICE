@@ -56,7 +56,7 @@ header.shut{padding:0;width:44px;height:44px;background:#ffffffd9}header.shut>:n
 <section id="pan" class="sheet" aria-label="배치 저장" hidden=""><div class="hd"><b>저장한 배치</b><button id="px" aria-label="닫기">✕</button></div><p id="where"></p><p id="none">아직 저장한 배치가 없어요.</p><ul id="slots"></ul><div class="ft"><button id="add">지금 배치 저장</button><button id="rs">처음 배치로 되돌리기</button></div></section>
 <section id="shr" class="sheet" aria-label="공유" hidden=""><div class="hd"><b>배치 주고받기</b><button id="sx" aria-label="닫기">✕</button></div>
 <p>내 코드를 보내면 상대방이 붙여넣어 똑같이 볼 수 있어요.</p><div class="ft"><button id="cc">내 배치 코드 복사</button></div>
-<label class="lb" for="in">받은 코드</label><textarea id="in" rows="2" placeholder="받은 코드를 여기에 붙여넣기" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><div class="ft"><button id="ap">이 배치로 보기</button></div>
+<label class="lb" for="rc">받은 코드</label><textarea id="rc" rows="2" placeholder="받은 코드를 여기에 붙여넣기" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><div class="ft"><button id="ap">이 배치로 보기</button></div>
 <div class="ft two"><button id="cs">코드가 담긴 링크 복사</button><button id="cp">기본 링크 복사</button></div><textarea id="url" rows="3" readonly="" hidden="" aria-label="복사할 내용"></textarea><p id="tn" hidden="">기본 링크로 처음 들어온 사람에게는 마지막으로 업데이트한 배치가 보여요. 아직 업데이트하지 않은 변경이 있어요.</p></section>
 <div id="news" role="status" hidden=""><span>새로 올라온 배치가 있어요</span><button id="ny">보기</button><button id="nn" aria-label="닫기">✕</button></div>
 <div id="pad" role="group" aria-label="걷기"><button data-k="u" aria-label="앞으로">▲</button><button data-k="l" aria-label="왼쪽으로">◀</button><button data-k="r" aria-label="오른쪽으로">▶</button><button data-k="d" aria-label="뒤로">▼</button></div>
@@ -599,7 +599,7 @@ const shareUrl=()=>PAGE+'#'+toCode();
 $('sh').onclick=()=>{const o=$('shr').hidden;pick(null);shut();$('shr').hidden=!o;$('sh').setAttribute('aria-expanded',o);if(o){$('url').hidden=true;updUi()}panels()};$('sx').onclick=shut;
 const copy=async(u,m)=>{try{await navigator.clipboard.writeText(u);toast(m)}catch{$('url').hidden=false;$('url').value=u;$('url').focus();$('url').select();toast('아래 내용을 길게 눌러 복사하세요')}};
 $('cc').onclick=()=>copy(toCode(),'내 배치 코드를 복사했어요. 대화창에 붙여넣으세요');$('cs').onclick=()=>copy(shareUrl(),'코드가 담긴 링크를 복사했어요');$('cp').onclick=()=>copy(PAGE,'기본 링크를 복사했어요');
-$('ap').onclick=()=>{const t=$('in').value;if(!t.trim())return toast('받은 코드를 먼저 붙여넣어 주세요');if(show(readAny(t),'받은 배치를 열었어요'))$('in').value='';else toast('코드가 잘렸거나 틀렸어요. 전체를 다시 복사해 주세요')};
+$('ap').onclick=()=>{const t=$('rc').value;if(!t.trim())return toast('받은 코드를 먼저 붙여넣어 주세요');if(show(readAny(t),'받은 배치를 열었어요'))$('rc').value='';else toast('코드가 잘렸거나 틀렸어요. 전체를 다시 복사해 주세요')};
 $('ny').onclick=()=>{$('news').hidden=true;seenBase();show({c:SEED,f:BASE.f},'새 배치를 열었어요')};$('nn').onclick=()=>{$('news').hidden=true;seenBase()};
 const seenBase=()=>{try{localStorage.setItem('cw7-base',BASE.at)}catch{}};
 let hashFlip=null;
