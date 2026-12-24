@@ -170,7 +170,12 @@ B(E-.1,E,1.72,1.92,V1+.2,V1+.36,mt.white);Cyl(.05,.09,mt.white,E-.09,1.66,V1+.28
  for(const k of [-.12,0,.12])Cyl(.012,.12,mt.steel,W+.16,.03,cz+k);
  // 수도꼭지 (거실 쪽 벽)
  Cyl(.028,.012,mt.steel,-.98,.98,V0-.006,'z');Cyl(.012,.09,mt.steel,-.98,.98,V0-.05,'z');Cyl(.012,.06,mt.steel,-.98,.95,V0-.09);B(-1.0,-.96,1.0,1.012,V0-.075,V0-.05,mt.steel);
- Cyl(.035,.08,mt.bar,AX+.1,-.01,V1+.12)}
+ Cyl(.035,.08,mt.bar,AX+.1,-.01,V1+.12);
+ // 드럼세탁기 60 × 60 × 85 : 거실 쪽 벽에 등을 대고, 수도꼭지에 호스 연결
+ {const x=-1.32,f=V0-.62,y=.01,c=M(0xfafaf9,{roughness:.28}),rim=M(0xc3c7cb,{metalness:.6,roughness:.3});rb(.6,.83,.57,x,y+.43,V0-.325,c);rb(.6,.02,.58,x,y+.84,V0-.325,M(0xeceeee,{roughness:.35}));for(const a of [-.24,.24])for(const b of [-.09,-.54])Cyl(.022,.03,mt.dark,x+a,y,V0+b);
+  Cyl(.2,.03,rim,x,y+.4,f+.002,'z');Cyl(.165,.045,mt.dark,x,y+.4,f-.002,'z');Cyl(.125,.05,M(0x2b3138,{roughness:.08,metalness:.3}),x,y+.4,f-.004,'z');B(x-.19,x-.165,y+.34,y+.46,f-.028,f-.01,rim);
+  B(x-.3,x+.3,y+.695,y+.698,f+.006,f+.011,mt.gap2);B(x+.1,x+.28,y+.72,y+.81,f+.004,f+.011,M(0xe6e8e9));Cyl(.034,.03,rim,x-.02,y+.765,f-.004,'z');B(x-.24,x-.09,y+.74,y+.79,f+.005,f+.011,mt.dark);B(x-.26,x-.18,y+.05,y+.11,f+.006,f+.011,mt.gap2);
+  tube([[-.98,.92,V0-.09],[-.98,.8,V0-.09],[-1.0,.72,V0-.05],[-1.04,.74,V0-.03]],.01,M(0xdadcde))}}
 /* ---------- 바닥·걸레받이·현관 ---------- */
 B(W,E,-.06,0,N,K,mt.floor);B(HX0-.05,HX1+.11,-.06,0,K,TH,mt.floor);B(HX0,HX1,-.06,.012,TH,TH+.09,mt.stone);B(HX0,HX1,-.1,-.03,TH+.09,F,mt.foy2);for(const z of [F-.18,F-.42])B(HX0+.12,HX1-.08,-.03,-.027,z-.02,z+.02,mt.dark);
 const sk=.07,st=.012;B(W,DW[0],0,sk,N,N+st,mt.base);B(DW[1],E,0,sk,N,N+st,mt.base);B(W,W+st,0,sk,N,K,mt.base);B(E-st,E,0,sk,N,1.38,mt.base);B(HX1,-.28,0,sk,K-st,K,mt.base);
@@ -459,7 +464,7 @@ function render(){dirty=false;frame++;pace();{const q=FULL()*(moveOn?low:1);if(M
  if(w<760&&document.body.classList.contains('open'))cam.setViewOffset(w,h,0,h*.24,w,h);else cam.clearViewOffset();
  cam.updateProjectionMatrix();gl.render(scene,cam);
  if(mode==='up')for(const [el,x,y,z,f] of tags){const v=new T.Vector3(x,y,z).project(cam);el.hidden=f&&!fur.visible||el.textContent.startsWith('냉장고 자리')&&!byId('fridge').out||!!el.it?.lab||!!el.it?.out||el===gapE[0]&&!line.userData.on;el.style.transform=`translate(${(1+FL*v.x)/2*w}px,${(1-v.y)/2*h}px) translate(-50%,-50%)`}}
-const tags=[['베란다',.4,.1,-3.65],['욕실',.35,.3,4.3],['현관',-1,.1,4.9],['수납장',-1.76,1.25,3.85],['주방',.5,.95,2.65],['냉장고 자리 107×61',1.68,1.0,.85],['에어컨',-1.85,1.25,-2.14],['간격',.3,.03,-.05,1]].map(([n,...p])=>{const e=document.createElement('span');e.textContent=n;$('tags').append(e);return[e,...p]});
+const tags=[['베란다',.4,.1,-3.65],['세탁기',-1.32,.9,-3.42],['욕실',.35,.3,4.3],['현관',-1,.1,4.9],['수납장',-1.76,1.25,3.85],['주방',.5,.95,2.65],['냉장고 자리 107×61',1.68,1.0,.85],['에어컨',-1.85,1.25,-2.14],['간격',.3,.03,-.05,1]].map(([n,...p])=>{const e=document.createElement('span');e.textContent=n;$('tags').append(e);return[e,...p]});
 /* 침대와 책상 사이 간격 표시 */
 const gapE=tags.pop(),line=new T.Mesh(new T.BoxGeometry(1,.006,.02),new T.MeshBasicMaterial({color:0xe0531f}));tags.push(gapE);gapE[0].className='gap';fur.add(line);
 for(const it of items){addTag(it)}
@@ -709,7 +714,7 @@ cv.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;if
 for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,e=>{P.delete(e.pointerId);gap=0;if(n==='pointerup'&&down&&!held&&!down.go)tap(down.it,e.timeStamp);drop()});
 cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(clamp(e.deltaY,-120,120)*.0012))},{passive:false});
 /* ---------- 걷기 : 방향키, WASD, 화면 화살표 ---------- */
-const FLOOR=[[W,E,N,.31],[W,1.37,.31,2.36],[W,-.285,2.36,K],[HX0,HX1,K-.01,F-.06],[DW[0]+.045,.52,V0-.01,N+.01],[-1.78,1.66,V0-.45,V0],[W+.3,E,V1,V0-.45],[W+.3,AX,V2,V1],[-.325,.55,3.09,3.75],[-.325,.78,3.74,4.515],[-.325,.62,4.5,5.4]],GATE=[HX1-.02,-.3,bz[0]+.02,bz[1]-.02],BODY=.16,HOME=EYE.clone(),keys=new Set();
+const FLOOR=[[W,E,N,.31],[W,1.37,.31,2.36],[W,-.285,2.36,K],[HX0,HX1,K-.01,F-.06],[DW[0]+.045,.52,V0-.01,N+.01],[-1.0,1.66,V0-.45,V0],[W+.3,E,V1,V0-.64],[-1.0,E,V0-.65,V0-.45],[W+.3,AX,V2,V1],[-.325,.55,3.09,3.75],[-.325,.78,3.74,4.515],[-.325,.62,4.5,5.4]],GATE=[HX1-.02,-.3,bz[0]+.02,bz[1]-.02],BODY=.16,HOME=EYE.clone(),keys=new Set();
 const inFloor=(x,z)=>(door.userData.open?[...FLOOR,GATE]:FLOOR).some(f=>x>=f[0]&&x<=f[1]&&z>=f[2]&&z<=f[3]);
 const wallOk=(x,z)=>[-BODY,0,BODY].every(a=>[-BODY,0,BODY].every(b=>inFloor(x+a,z+b)));
 /* 가구에 얼마나 파고들었는지 : 0이면 닿지 않음 */
