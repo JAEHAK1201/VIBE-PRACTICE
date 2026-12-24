@@ -517,12 +517,14 @@ $('wl').onchange=()=>{const it=sel;if(!it)return;if($('wl').checked){it.loose=fa
 $('os').onclick=()=>{const it=sel;if(!it)return;const o={w:it.w,d:it.d,h:it.h},had=touch(it);Object.assign(it,{w:it.def.w,d:it.def.d,h:it.def.h});inLim(it);if(!put(it,it.loose?settle(it,it.x,it.z):solve(it,it.x,it.z,0,had))){Object.assign(it,o);return toast('공간이 부족해요')}fit(it);rows(it);save();go()};
 
 const ray=new T.Raycaster(),aim=e=>ray.setFromCamera(new T.Vector2(FL*(e.clientX/innerWidth*2-1),1-e.clientY/innerHeight*2),cam);
-function under(e){if(!fur.visible)return null;aim(e);const h=ray.intersectObjects(items.filter(i=>!i.out).map(i=>i.g),true)[0];if(!h)return null;let o=h.object;while(o.parent!==fur)o=o.parent;return items.find(i=>i.g===o)}
+/* 잡은 지점의 높이. 끄는 동안 이 높이의 수평면을 따라 움직여야 가구가 손가락을 그대로 따라옴 */
+let hitY=0,dragY=0;
+function under(e){if(!fur.visible)return null;aim(e);const h=ray.intersectObjects(items.filter(i=>!i.out).map(i=>i.g),true)[0];if(!h)return null;hitY=h.point.y;let o=h.object;while(o.parent!==fur)o=o.parent;return items.find(i=>i.g===o)}
 /* 손가락이 가리키는 바닥이나 벽의 위치 */
-function spot(e){aim(e);const {origin:o,direction:d}=ray.ray,Z=sel?.loose?FZ:ZMAX;let t;if(mode==='up')t=d.y<-.01?-o.y/d.y:9;else{t=9;for(const [p,v,a,b] of [[o.x,d.x,W,E],[o.z,d.z,N,Z],[o.y,d.y,0,H]])if(Math.abs(v)>1e-5){const u=((v>0?b:a)-p)/v;if(u>0)t=Math.min(t,u)}}
+function spot(e){aim(e);const {origin:o,direction:d}=ray.ray,Z=sel?.loose?FZ:ZMAX;let t;if(mode==='up')t=d.y<-.01?(dragY-o.y)/d.y:9;else{t=9;for(const [p,v,a,b] of [[o.x,d.x,W,E],[o.z,d.z,N,Z],[o.y,d.y,dragY,H]])if(Math.abs(v)>1e-5){const u=((v>0?b:a)-p)/v;if(u>0)t=Math.min(t,u)}}
  return[clamp(o.x+d.x*t,W,E),clamp(o.z+d.z*t,N,Z)]}
 let off=[0,0],timer=0,down=null,tapT=0,tapI=null;
-function grab(e,it){shut();held=true;pick(it);const p=spot(e);off=[it.x-p[0],it.z-p[1]];at=[it.x,it.z];navigator.vibrate?.(15);cv.style.cursor='move'}
+function grab(e,it){shut();held=true;pick(it);dragY=mode==='up'?hitY:clamp(hitY,0,EYE.y-.35);const p=spot(e);off=[it.x-p[0],it.z-p[1]];at=[it.x,it.z];navigator.vibrate?.(15);cv.style.cursor='move'}
 /* 끄는 동안은 방 안 어디든 지나가고, 파란 표시가 놓일 자리를 미리 보여 줌 */
 function drag(e){const p=spot(e),[w,d]=ext(sel),c=(v,a,b)=>a>b?(a+b)/2:clamp(v,a,b);at=[c(p[0]+off[0],W+w/2,E-w/2),c(p[1]+off[1],N+d/2,(sel.loose?FZ:ZMAX)-d/2)];
  put(sel,sel.loose?settle(sel,at[0],at[1]):solve(sel,at[0],at[1]));go()}
