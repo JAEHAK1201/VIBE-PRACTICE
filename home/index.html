@@ -176,7 +176,7 @@ B(HX1-st,HX1,0,sk,K,3.1,mt.base);B(HX1-st,HX1,0,sk,3.97,TH,mt.base);
 // 욕실 문
 const door=new T.Group();door.userData={swing:Math.PI/2*.97,open:false};
 const bz=[3.16,3.91];wall('E',HX1,K,F,-.03,H,[[...bz,0,2.06]]);
-{const x=HX1;B(x-.02,x+.13,0,2.1,bz[0]-.05,bz[0],mt.woodD);B(x-.02,x+.13,0,2.1,bz[1],bz[1]+.05,mt.woodD);B(x-.02,x+.13,2.05,2.1,bz[0]-.05,bz[1]+.05,mt.woodD);const w=bz[1]-bz[0]-.006;door.position.set(x+.07,0,bz[0]+.003);B(-.02,.02,.01,2.05,0,w,mt.wood,door);for(const k of [-1,1]){Cyl(.026,.012,mt.steel,k*.026,1,w-.07,'x',door);Cyl(.009,.05,mt.steel,k*.045,1,w-.07,'x',door);B(k*.066-.008,k*.066+.008,.99,1.01,w-.19,w-.06,mt.steel,door)}room.add(door)}
+{const x=HX1;B(x-.02,x+.145,0,2.1,bz[0]-.05,bz[0],mt.woodD);B(x-.02,x+.145,0,2.1,bz[1],bz[1]+.05,mt.woodD);B(x-.02,x+.145,2.05,2.1,bz[0]-.05,bz[1]+.05,mt.woodD);const w=bz[1]-bz[0]-.006;door.position.set(x+.07,0,bz[0]+.003);B(-.02,.02,.01,2.05,0,w,mt.wood,door);for(const k of [-1,1]){Cyl(.026,.012,mt.steel,k*.026,1,w-.07,'x',door);Cyl(.009,.05,mt.steel,k*.045,1,w-.07,'x',door);B(k*.066-.008,k*.066+.008,.99,1.01,w-.19,w-.06,mt.steel,door)}room.add(door)}
 // 현관 수납장 (깊이 48.5)
 const C1=4.75;B(W,HX0-.02,-.06,H,K,C1,mt.cream);B(HX0-.02,HX0-.004,-.06,.06,K,C1,mt.base);{const x=HX0-.02,p=[K,K+.3,K+1.12,C1];B(x,HX0-.004,.05,H-.04,p[0]+.002,p[1],mt.cream);B(x,HX0,.05,H-.04,p[1],p[2],mt.cream);B(HX0-.001,HX0+.0015,.05,H-.04,K+.708,K+.712,mt.gap2);
  for(const z of [p[1],p[2],C1-.03])B(x,HX0+.012,.05,H-.04,z-.022,z+.022,mt.alu);B(x,HX0+.008,0,.05,K,C1,mt.alu);B(x,HX0+.008,H-.04,H,K,C1,mt.alu);
@@ -537,7 +537,9 @@ const swingIt=it=>{const v=!it.leaf[0].userData.open;for(const o of it.leaf)o.us
 const inGap=()=>EYE.x>HX1-.3&&EYE.x<.55&&EYE.z>bz[0]-.2&&EYE.z<bz[1]+.2;
 function swingDoor(){const u=door.userData;if(u.open&&mode==='in'&&inGap())return toast('문가에서 조금 비켜난 다음 닫아 주세요');u.open=!u.open;navigator.vibrate?.(15);toast(u.open?'화장실 문을 열었어요':'화장실 문을 닫았어요');go()}
 /* 누른 곳이 욕실 문인지 : 앞에 벽이나 가구가 있으면 아님 */
-function onDoor(e){aim(e);const d=ray.intersectObject(door,true)[0];if(!d)return false;if(mode==='up')return true;const w=ray.intersectObjects(room.children.filter(o=>o!==door&&!o.userData.cap),true)[0],f=fur.visible&&ray.intersectObjects(items.filter(i=>!i.out).map(i=>i.g),true)[0];return!(w&&w.distance<d.distance-.02||f&&f.distance<d.distance)}
+const roomHit=()=>ray.intersectObjects(room.children.filter(o=>o!==door&&!o.userData.cap),true)[0];
+function onDoor(e){aim(e);const d=ray.intersectObject(door,true)[0];if(mode==='up')return!!d;const w=roomHit(),trim=w?.object.material===mt.woodD,at=trim?Math.min(w.distance,d?.distance??99):d?.distance;if(at===undefined)return false;if(w&&!trim&&w.distance<at-.02)return false;
+ const f=fur.visible&&ray.intersectObjects(items.filter(i=>!i.out).map(i=>i.g),true)[0];return!(f&&f.distance<at)}
 $('ok').onclick=()=>pick(null);$('st').onclick=()=>openCfg(sel);$('cx').onclick=()=>pick(null);
 $('rs').onclick=()=>{apply(SEED);save();pick(null);shut();toast('처음 배치로 되돌렸어요')};
 
@@ -566,7 +568,7 @@ $('os').onclick=()=>{const it=sel;if(!it)return;const o={w:it.w,d:it.d,h:it.h},h
 const ray=new T.Raycaster(),aim=e=>ray.setFromCamera(new T.Vector2(FL*(e.clientX/innerWidth*2-1),1-e.clientY/innerHeight*2),cam);
 /* 잡은 지점의 높이. 끄는 동안 이 높이의 수평면을 따라 움직여야 가구가 손가락을 그대로 따라옴 */
 let hitY=0,dragY=0;
-function under(e){if(!fur.visible)return null;aim(e);const h=ray.intersectObjects(items.filter(i=>!i.out).map(i=>i.g),true)[0];if(!h)return null;hitY=h.point.y;let o=h.object;while(o.parent!==fur)o=o.parent;return items.find(i=>i.g===o)}
+function under(e){if(!fur.visible)return null;aim(e);const h=ray.intersectObjects(items.filter(i=>!i.out).map(i=>i.g),true)[0];if(!h||mode==='in'&&(w=>w&&w.distance<h.distance-.03)(roomHit()))return null;hitY=h.point.y;let o=h.object;while(o.parent!==fur)o=o.parent;return items.find(i=>i.g===o)}
 /* 손가락이 가리키는 바닥이나 벽의 위치 */
 function spot(e){aim(e);const {origin:o,direction:d}=ray.ray,Z=sel?.loose?FZ:ZMAX;let t;if(mode==='up')t=d.y<-.01?(dragY-o.y)/d.y:9;else{t=9;for(const [p,v,a,b] of [[o.x,d.x,W,E],[o.z,d.z,N,Z],[o.y,d.y,dragY,H]])if(Math.abs(v)>1e-5){const u=((v>0?b:a)-p)/v;if(u>0)t=Math.min(t,u)}}
  return[clamp(o.x+d.x*t,W,E),clamp(o.z+d.z*t,N,Z)]}
