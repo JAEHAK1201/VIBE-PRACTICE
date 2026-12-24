@@ -174,6 +174,10 @@ B(HX0+.05,HX1-.05,-.03,2.12,F-.05,F,mt.gap);B(HX0+.09,HX1-.09,-.03,2.08,F-.065,F
  const sock=(x,s,z,y,n)=>{pl(x,s,z,.03+n*.055,y,.09);for(let i=0;i<n;i++)Cyl(.019,.014,hole,x+s*.008,y,z+(i-(n-1)/2)*.055,'x')};
  const a=N+3.15;pl(W,1,a,.17,1.47,.25,mt.plate,.025);pl(W,1,a,.1,1.5,.1,mt.dark,.028);for(const [d,m] of [[-.085,mt.steel],[0,mt.white],[.085,mt.steel]]){pl(W,1,a+d,.072,1.24,.12);pl(W,1,a+d,.045,1.25,.05,m,.013)}pl(W,1,N+.09,.07,2.0,.11);
  sock(W,1,a,.38,2);pl(W,1,N+1.97,.075,.54,.09);pl(W,1,N+1.97,.02,.54,.02,mt.dark,.012);sock(W,1,N+1.77,.54,3);sock(E,-1,N+1.75,.4,2);pl(E,-1,N+1.62,.07,.41,.11);sock(E,-1,1.17,.5,2);B(-.4,-.33,1.14,1.26,K-.01,K,mt.plate);B(-.4,-.33,.42,.53,K-.01,K,mt.plate);
+ // 벽걸이 에어컨 : 인터폰 쪽 벽, 베란다 쪽 안쪽. 80 × 22 × 28cm, 배관은 구석을 타고 내려가 벽 구멍으로
+ {const z0=N+.36,z1=N+1.16,y0=1.9,y1=2.18,g=new RoundedBoxGeometry(.22,y1-y0,z1-z0,5,.035),o=new T.Mesh(g,M(0xf7f7f5,{roughness:.35}));o.position.set(W+.11,(y0+y1)/2,(z0+z1)/2);o.castShadow=o.receiveShadow=true;room.add(o);
+  B(W+.05,W+.2,y0-.004,y0+.012,z0+.05,z1-.05,mt.gap);B(W+.17,W+.221,y0+.018,y0+.022,z0+.03,z1-.03,mt.gap2);B(W+.219,W+.2215,y0+.05,y0+.075,z1-.17,z1-.09,mt.gap2);B(W+.05,W+.19,y1-.004,y1+.002,z0+.05,z1-.05,mt.gap2);
+  B(W,W+.035,2.075,2.125,N,z0+.02,mt.white);B(W,W+.035,.09,2.125,N,N+.045,mt.white);B(W,-1.66,.09,.14,N,N+.03,mt.white)}
  // 베란다등, 전열교환기 조절기
  for(const [x,m] of [[-.55,mt.white],[-.7,mt.dark]]){B(x-.037,x+.037,1.16,1.28,N,N+.01,mt.plate);B(x-.02,x+.02,1.2,1.25,N,N+.014,m)}
  Cyl(.035,.02,mt.bar,-1.66,.115,N+.012,'z')}
@@ -392,7 +396,7 @@ function render(){dirty=false;const w=innerWidth,h=innerHeight;cam.aspect=w/h;
  if(w<760&&document.body.classList.contains('open'))cam.setViewOffset(w,h,0,h*.24,w,h);else cam.clearViewOffset();
  cam.updateProjectionMatrix();gl.render(scene,cam);
  if(mode==='up')for(const [el,x,y,z,f] of tags){const v=new T.Vector3(x,y,z).project(cam);el.hidden=f&&!fur.visible||el.textContent.startsWith('냉장고 자리')&&!byId('fridge').out||!!el.it?.lab||!!el.it?.out||el===gapE[0]&&!line.userData.on;el.style.transform=`translate(${(1+FL*v.x)/2*w}px,${(1-v.y)/2*h}px) translate(-50%,-50%)`}}
-const tags=[['베란다',.4,.1,-3.65],['욕실',.35,.3,4.3],['현관',-1,.1,4.9],['수납장',-1.76,1.25,3.85],['주방',.5,.95,2.65],['냉장고 자리 107×61',1.68,1.0,.85],['간격',.3,.03,-.05,1]].map(([n,...p])=>{const e=document.createElement('span');e.textContent=n;$('tags').append(e);return[e,...p]});
+const tags=[['베란다',.4,.1,-3.65],['욕실',.35,.3,4.3],['현관',-1,.1,4.9],['수납장',-1.76,1.25,3.85],['주방',.5,.95,2.65],['냉장고 자리 107×61',1.68,1.0,.85],['에어컨',-1.85,1.25,-2.14],['간격',.3,.03,-.05,1]].map(([n,...p])=>{const e=document.createElement('span');e.textContent=n;$('tags').append(e);return[e,...p]});
 /* 침대와 책상 사이 간격 표시 */
 const gapE=tags.pop(),line=new T.Mesh(new T.BoxGeometry(1,.006,.02),new T.MeshBasicMaterial({color:0xe0531f}));tags.push(gapE);gapE[0].className='gap';fur.add(line);
 for(const it of items){addTag(it)}
@@ -402,7 +406,7 @@ function addTag(it){const e=document.createElement('span');e.textContent=it.name
 /* 크기 한계(cm) : pad는 매트리스 바깥 프레임 여유 */
 const LIM={bed:{w:[80,200,'가로'],d:[180,230,'길이'],h:[48,100,'높이']},sofa:{w:[80,250,'가로'],d:[50,110,'깊이'],h:[50,110,'높이']},coffee:{w:[40,140,'가로'],d:[30,90,'깊이'],h:[25,60,'높이']},table:{w:[50,180,'가로'],d:[40,100,'깊이'],h:[60,80,'높이']},wardrobe:{w:[60,240,'가로'],d:[35,70,'깊이'],h:[150,225,'높이']},lamp:{w:[20,60,'가로'],d:[20,60,'깊이'],h:[100,190,'높이']},tv:{w:[50,130,'가로'],d:[25,60,'깊이'],h:[90,160,'높이']},fridge:{w:[45,100,'가로'],d:[50,85,'깊이'],h:[80,190,'높이']},rug:{w:[50,250,'가로'],d:[50,300,'세로']},mirror:{w:[30,120,'가로'],h:[100,220,'높이']},vanity:{w:[50,140,'가로'],d:[30,60,'깊이'],h:[90,150,'높이']},vstool:{w:[25,60,'가로'],d:[25,60,'깊이'],h:[35,55,'높이']},shelf:{w:[100,300,'길이'],d:[20,60,'깊이'],h:[30,120,'높이']},man:{h:[140,200,'키']}};
 LIM.closet80={w:[60,120,'가로'],d:[40,70,'깊이'],h:[150,225,'높이']};LIM.closet40={w:[30,60,'가로'],d:[40,70,'깊이'],h:[150,225,'높이']};LIM.wardrobe2=LIM.wardrobe;LIM.chair1=LIM.chair2={w:[35,60,'가로'],d:[35,65,'깊이'],h:[65,88,'높이']};
-const DOORS=[[DW[0],.52,N-.1,N+.45],[HX0,HX1,K-.4,K+.1]],BLOCKS=[[1.36,E+.1,.33,1.36],[1.36,E+.1,.31,.33],[1.36,E+.1,1.36,K+.1],[-.29,E+.1,2.35,K+.1]],ZMAX=K,FZ=K,rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const DOORS=[[DW[0],.52,N-.1,N+.45],[HX0,HX1,K-.4,K+.1]],BLOCKS=[[1.36,E+.1,.33,1.36],[1.36,E+.1,.31,.33],[1.36,E+.1,1.36,K+.1],[-.29,E+.1,2.35,K+.1],[W-.1,W+.23,N+.34,N+1.18]],ZMAX=K,FZ=K,rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const GAP=.02,WK={N:0,E:1,W:3},Q8=Math.PI/4,byId=id=>items.find(i=>i.id===id);
 const wall0=it=>it.base==='bed'||it.base==='fridge'?'E':'W';
 for(const it of items){it.base=it.id;it.pad=it.base==='bed'?[.05,.08]:[0,0];it.r=it.k*2;delete it.k;it.wall=wall0(it);it.loose=!!(it.alone||it.free0);it.out=!!it.st;it.def={r:it.r,x:it.x,z:it.z,w:it.w,d:it.d,h:it.h,wall:it.wall,loose:it.loose,out:it.out}}
@@ -417,7 +421,7 @@ const MAXC=20,copies=()=>items.filter(i=>i.id.includes('~'));
 function spawn(base,n){const s=byId(base);if(!s||byId(base+'~'+n)||copies().length>=MAXC)return null;const [g,map]=cloneModel(s.g),it={...s,id:base+'~'+n,base,g,def:{...s.def,out:false},out:false,name:s.name.replace(/ \d$/,'')+' 복제 '+(n-1),short:(s.short||s.name).replace(/ \d$/,'')+' 복제 '+(n-1)};
  for(const k of ['body','up','legs','sh'])if(s[k])it[k]=map.get(s[k]);if(s.sf)it.sf={ends:s.sf.ends.map(e=>map.get(e)),mid:map.get(s.sf.mid),dec:map.get(s.sf.dec)};fur.add(g);items.push(it);addTag(it);return it}
 function drop1(it){const k=items.indexOf(it);if(k<0||!it.id.includes('~'))return;items.splice(k,1);tags.splice(tags.indexOf(it.tag),1);it.tag[0].remove();fur.remove(it.g)}
-const body=(it,x=it.x,z=it.z,r=it.r)=>obb(x,z,it.w,it.d,r),doorB=DOORS.map(box),blockB=BLOCKS.map(box),hits=(it,q)=>blockB.some((o,i)=>(i||it.base!=='fridge')&&over(q,o));
+const body=(it,x=it.x,z=it.z,r=it.r)=>obb(x,z,it.w,it.d,r),doorB=DOORS.map(box),blockB=BLOCKS.map(box),hits=(it,q)=>blockB.some((o,i)=>(i===0?it.h>1.93:i===4?it.h>1.89:true)&&over(q,o)); // 0 냉장고 칸은 높이 193cm까지, 4 에어컨 밑은 189cm까지 들어감
 const crowd=(it,q)=>!it.flat&&items.some(o=>o!==it&&!o.flat&&!o.out&&!o.alone&&over(q,body(o),.005));
 const touch=it=>{const q=rect(it),e=.04;return['N','E','W'].filter(w=>w==='N'?q[2]<N+e:w==='E'?q[1]>E-e:q[0]<W+e)};
 /* 세 벽을 따라 놓을 수 있는 자리 중 원하는 위치에 가장 가까운 곳 */
