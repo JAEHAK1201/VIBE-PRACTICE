@@ -71,11 +71,12 @@ header.shut{padding:0;width:44px;height:44px;background:#ffffffd9}header.shut>:n
 import * as T from 'three';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const $=i=>document.getElementById(i), cv=$('c');
 let seed=7;const R=(a=1,b)=>{seed=(seed*16807)%2147483647;const r=seed/2147483647;return b===undefined?r*a:a+r*(b-a)};
 
 const gl=new T.WebGLRenderer({canvas:cv,antialias:true});
-gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFSoftShadowMap;
+gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFSoftShadowMap;gl.shadowMap.autoUpdate=false;gl.shadowMap.needsUpdate=true;
 gl.toneMapping=T.NeutralToneMapping;gl.toneMappingExposure=1.12;
 gl.localClippingEnabled=true;
 const CUT=1.25,cut=new T.Plane(new T.Vector3(0,-1,0),99),caps=[];
@@ -104,7 +105,8 @@ function wallT(w,h,col,k=.2){return tex(Math.round(w*180),Math.round(h*180),(g,W
   for(let i=0;i<W*H/14;i++){g.fillStyle=`rgba(${R()>.5?'255,255,255':'90,95,105'},.03)`;g.fillRect(R(W),R(H),1,1)}
   const r=80;for(const [a,b,c,d] of [[0,0,r,0],[W,0,W-r,0],[0,0,0,r],[0,H,0,H-r]]){const q=g.createLinearGradient(a,b,c,d);q.addColorStop(0,`rgba(55,60,75,${k})`);q.addColorStop(.35,`rgba(55,60,75,${k*.38})`);q.addColorStop(1,'rgba(55,60,75,0)');g.fillStyle=q;g.fillRect(0,0,W,H)}})}
 
-const M=(color,o={})=>new T.MeshStandardMaterial({color,roughness:.7,...o});
+let mats=new Map();
+const M=(color,o={})=>{const make=()=>new T.MeshStandardMaterial({color,roughness:.7,...o});if(o.map||typeof color!=='number')return make();const k=color+JSON.stringify(o);if(!mats.has(k))mats.set(k,make());return mats.get(k)};
 const tiled=(map,sx,sy,o={})=>{const m=M(0xffffff,{map,...o});m.userData.s=[sx,sy];return m};
 const mt={floor:tiled(floorT,1/1.15,1/2.3,{roughness:.42}),stone:tiled(stoneT,2,2,{roughness:.35}),tile:tiled(tileT,1/.6,1/.3,{roughness:.25}),foy2:tiled(foyerT,1/.6,1/.6,{color:0xf4eedd,roughness:.45}),foyer:tiled(foyerT,1/.6,1/.6,{roughness:.6}),
  wood:M(0xffffff,{map:woodT,roughness:.55}),woodD:M(0xa39779,{roughness:.5}),cream:M(0xefece4,{roughness:.35}),paint:M(0xeceae6),rail:M(0xd6d3cc,{roughness:.5}),gap2:M(0xb8b3aa),frost:M(0xb4babd,{roughness:.3,metalness:.3}),vtile:tiled(foyerT,1/.3,1/.3,{color:0xb9aca4,roughness:.6}),btile:tiled(foyerT,1/.3,1/.3,{color:0xdfe3e6,roughness:.5}),frame:M(0xa39779,{roughness:.5}),bar:M(0x747982,{roughness:.5}),
@@ -264,6 +266,7 @@ B(HX0+.05,HX1-.05,-.03,2.12,F-.05,F,mt.gap);B(HX0+.09,HX1-.09,-.03,2.08,F-.065,F
  B(.2,.8,H-.025,H,3.62,3.82,mt.white,ceil);B(.22,.78,H-.028,H-.02,3.64,3.8,mt.lamp,ceil);B(.05,.33,H-.02,H,4.83,5.11,mt.white,ceil);B(.09,.29,H-.024,H-.018,4.87,5.07,M(0xe3e6e8),ceil);
  for(const q of [[HX1,a,K,bz[0]],[HX1,a,bz[1],F],[a,E,K,z0],[b,E,z0,F],[m,b,z1,F],[a,m,z2,F],[W,HX0,C1,F],[W,DW[0],V0,N],[DW[1],E,V0,N]])cap(...q,room)}
 
+mats=new Map();
 /* ---------- 가구 : 크림 · 화이트 (st : 처음에 보관함에 있는 가구) ---------- */
 const fur=new T.Group(),items=[];scene.add(fur);
 /* 옮길 수 있는 가구 : 등이 북쪽(-z)을 보는 자세가 기준, k = 시계 방향 90도 회전 횟수 */
@@ -375,6 +378,23 @@ function item(id,name,w,d,k,x,z,o={}){const g=new T.Group();fur.add(g);const it=
 /* 위에서 볼 때 : 벽을 1.25m 높이에서 잘라 보여 줌 */
 room.traverse(o=>{if(o.material&&!o.userData.cap)o.material.clippingPlanes=[cut],o.material.clipShadows=true});
 
+/* ---------- 가볍게 하기 1 : 같은 재질의 부품을 한 덩어리로 합쳐 그리는 횟수를 줄임 ----------
+   따로 움직이는 부품(문, 선반 옆판, 거울)은 합치지 않음 */
+function compact(g,keep=new Set()){const B=new Map();for(const o of [...g.children]){if(o.isMesh&&!o.children.length&&!o.isReflector&&!o.isInstancedMesh&&!o.userData.cap&&!keep.has(o)&&!Array.isArray(o.material)&&!o.material.transparent&&o.visible){const q=o.geometry,k=[o.material.uuid,!!q.index,Object.keys(q.attributes).sort(),o.castShadow,o.receiveShadow,o.renderOrder].join();(B.get(k)||B.set(k,[]).get(k)).push(o)}else if(!o.isMesh&&!o.isLight)compact(o,keep)}
+ for(const L of B.values()){if(L.length<2)continue;const q=mergeGeometries(L.map(o=>{o.updateMatrix();return o.geometry.clone().applyMatrix4(o.matrix)}));if(!q)continue;const n=new T.Mesh(q,L[0].material);n.castShadow=L[0].castShadow;n.receiveShadow=L[0].receiveShadow;for(const o of L){g.remove(o);o.geometry.dispose()}g.add(n)}}
+/* 욕실 안은 따로 묶어 두고, 문이 닫혀 있으면 그리지 않음 */
+const wet=new T.Group();{const c=new T.Vector3(),b3=new T.Box3();for(const o of [...room.children])if(o!==door&&!o.userData.cap&&(o.isMesh||o.isGroup)){b3.setFromObject(o).getCenter(c);if(b3.min.x>-.34&&b3.min.z>3.05)wet.add(o)}room.add(wet)}
+compact(room);compact(ceil);{const keep=new Set(items.flatMap(i=>[i.sh,...(i.sf?[...i.sf.ends,i.sf.mid]:[])]));for(const i of items)compact(i.g,keep)}
+/* ---------- 가볍게 하기 2 : 거울은 실제로 보일 때만, 움직이는 동안은 번갈아 다시 그림 ---------- */
+const WALLS=[[HX1,-.325,K,3.16],[HX1,-.325,3.91,F],[-.325,E,K,3.09],[.685,E,4.515,F],[W,HX0-.03,K,F],[W,DW[0],V0,N],[DW[1],E,V0,N],[1.37,E,.31,.33],[1.37,E,1.36,1.38]],SHUT=[HX1,-.33,3.16,3.91];
+const blocked=(ax,az,bx,bz2,q)=>{let a=0,b=.985;for(const [p,d,lo,hi] of [[ax,bx-ax,q[0],q[1]],[az,bz2-az,q[2],q[3]]]){if(Math.abs(d)<1e-6){if(p<=lo||p>=hi)return false;continue}let u=(lo-p)/d,v=(hi-p)/d;if(u>v)[u,v]=[v,u];a=Math.max(a,u);b=Math.min(b,v)}return a<b};
+const clear=(x,z)=>!(Math.abs(door.rotation.y)<.03?[...WALLS,SHUT]:WALLS).some(q=>blocked(EYE.x,EYE.z,x,z,q));
+let inMirror=false,frame=0,mno=0;const mv=new T.Vector3();
+function tame(m){const draw=m.onBeforeRender,id=mno++;let first=true;m.geometry.computeBoundingBox();const {min,max}=m.geometry.boundingBox;
+ m.onBeforeRender=function(r,sc,c){if(inMirror)return;if(!first&&moveOn&&(frame+id)%3)return;if(mode==='in'&&![.04,.27,.5,.73,.96].some(t=>{m.localToWorld(mv.set(min.x+(max.x-min.x)*t,0,.02));return clear(mv.x,mv.z)}))return;
+  first=false;inMirror=true;try{draw.call(this,r,sc,c)}finally{inMirror=false}};return m}
+scene.traverse(o=>{if(o.isReflector)tame(o)});
+
 /* ---------- 창밖 : 하늘, 산, 건물, 나무 ---------- */
 {const hash=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)},
  ns=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g);return(hash(i,j)*(1-u)+hash(i+1,j)*u)*(1-v)+(hash(i,j+1)*(1-u)+hash(i+1,j+1)*u)*v},
@@ -414,7 +434,7 @@ room.traverse(o=>{if(o.material&&!o.userData.cap)o.material.clippingPlanes=[cut]
  const strip=(o,w,c,y)=>{const p=[],id=[];for(let i=0;i<=80;i++){const x=-20-i*11,z=24+(-x-60)*.12+Math.sin(x*.012)*14+o;p.push(x,y,z-w/2,x,y,z+w/2);if(i<80){const a=i*2;id.push(a,a+1,a+2,a+1,a+3,a+2)}}const s=new T.BufferGeometry();s.setAttribute('position',new T.Float32BufferAttribute(p,3));s.setIndex(id);out.add(new T.Mesh(s,new T.MeshBasicMaterial({color:c,side:T.DoubleSide,toneMapped:false})))};
  strip(0,34,0x7fa262,G+.3);strip(5,13,0x82878d,G+.8);strip(5,.5,0xf2f2ee,G+1);strip(-9,6,0xb9b4aa,G+.8);
  for(let x=-24;x>-700;x-=5){const c=24+(-x-60)*.12+Math.sin(x*.012)*14;trees.push([x,c-3.5+R(-1,1)],[x,c+14+R(-1,1)],[x,c-15+R(-2,2)])}
- const im=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshBasicMaterial({toneMapped:false}),trees.length),mx=new T.Matrix4();trees.forEach(([x,z],i)=>{const s=R(2,3.8);mx.makeScale(s,s*1.15,s).setPosition(x,G+s*1.1,z);im.setMatrixAt(i,mx);im.setColorAt(i,C.setHSL(R(.24,.3),R(.3,.45),R(.27,.42)))});out.add(im)}
+ for(const [near,det] of [[true,1],[false,0]]){const L=trees.filter(([x,z])=>Math.hypot(x,z)<90===near),im=new T.InstancedMesh(new T.IcosahedronGeometry(1,det),new T.MeshBasicMaterial({toneMapped:false}),L.length),mx=new T.Matrix4();L.forEach(([x,z],i)=>{const s=R(2,3.8);mx.makeScale(s,s*1.15,s).setPosition(x,G+s*1.1,z);im.setMatrixAt(i,mx);im.setColorAt(i,C.setHSL(R(.24,.3),R(.3,.45),R(.27,.42)))});out.add(im)}}
 scene.fog=new T.Fog(0xb9cddc,120,1150);
 
 /* ---------- 빛 ---------- */
@@ -422,13 +442,18 @@ scene.add(new T.HemisphereLight(0xf4f8ff,0xe9e6e2,1.6));
 const sun=new T.DirectionalLight(0xfff1dc,1.7);sun.position.set(-2.6,6.2,-9.5);sun.target.position.set(0,0,-.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=5;sun.shadow.bias=-.0006;sun.shadow.normalBias=.015;
 Object.assign(sun.shadow.camera,{left:-6.5,right:6.5,top:6.5,bottom:-6.5,near:.5,far:22});scene.add(sun,sun.target);
 const pt=(x,y,z,i,c)=>{const l=new T.PointLight(c,i,0,1.6);l.position.set(x,y,z);scene.add(l)};
-pt(.4,1.7,-2.3,.8,0xe4efff);pt(0,2.0,-1.2,.8,0xfff8ee);pt(.1,2.0,1.4,.8,0xfff6e8);pt(-1,2.0,3.9,.5,0xfff2e0);pt(.3,1.95,4.0,.45,0xfffaf2);pt(.4,1.9,4,.35,0xfff6ee);
+pt(.2,1.85,-1.75,1.55,0xf4f5f6);pt(.1,2.0,1.4,.8,0xfff6e8);pt(-1,2.0,3.9,.5,0xfff2e0);pt(.35,1.93,4,.8,0xfff8f0);
 
 /* ---------- 시점 ---------- */
 const cam=new T.PerspectiveCamera(72,1,.05,4000),EYE=new T.Vector3(.1,1.5,1.7),MID=new T.Vector3(0,.1,.45);
 const init={yaw:-.08,pitch:-.17,fov:84,oy:-3.0,op:1.12,dist:11.6},st8={...init};let mode='in',dirty=true,FL=1; // FL -1 : 좌우 반전 (화면, 포인터, 이름표, 회전 방향을 함께 뒤집음)
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-function render(){dirty=false;const w=innerWidth,h=innerHeight;cam.aspect=w/h;
+/* ---------- 가볍게 하기 3 : 움직이는 동안은 기기 속도에 맞춰 해상도를 낮추고, 멈추면 원래 선명도로 ---------- */
+const FULL=()=>Math.min(devicePixelRatio,2);let moveOn=false,moveT=0,ratio=0,low=.8,lastR=0,gaps=[];
+function moved(){moveOn=true;clearTimeout(moveT);moveT=setTimeout(()=>{moveOn=false;gaps=[];lastR=0;need()},170)}
+function pace(){const t=performance.now(),d=t-lastR,f=!lastR||d>2500;lastR=t;if(!moveOn||f)return;gaps.push(d);if(gaps.length<5)return;const m=[...gaps].sort((a,b)=>a-b)[2];gaps=[];low=clamp(m>24?low-.12:m<14?low+.06:low,.5,1)}
+function render(){dirty=false;frame++;pace();{const q=FULL()*(moveOn?low:1);if(Math.abs(q-ratio)>.01){ratio=q;gl.setPixelRatio(q)}}
+ wet.visible=mode==='up'||EYE.x>-.4&&EYE.z>3.05||Math.abs(door.rotation.y)>.001&&EYE.z>1.6;const w=innerWidth,h=innerHeight;cam.aspect=w/h;
  if(mode==='in'){cam.fov=clamp(st8.fov*(w<h?1.22:1),25,125);cam.position.copy(EYE);const c=Math.cos(st8.pitch);cam.lookAt(EYE.x+Math.sin(st8.yaw)*c,EYE.y+Math.sin(st8.pitch),EYE.z-Math.cos(st8.yaw)*c)}
  else{cam.fov=42;const d=st8.dist*(w<h?Math.min(1.9,h/w):1),c=Math.cos(st8.op);cam.position.set(MID.x+Math.sin(st8.oy)*c*d,MID.y+Math.sin(st8.op)*d,MID.z+Math.cos(st8.oy)*c*d);cam.lookAt(MID)}
  if(w<760&&document.body.classList.contains('open'))cam.setViewOffset(w,h,0,h*.24,w,h);else cam.clearViewOffset();
@@ -454,7 +479,7 @@ const rect=it=>{const [a,b]=ext(it);return[it.x-a/2,it.x+a/2,it.z-b/2,it.z+b/2]}
 const obb=(x,z,w,d,r)=>({x,z,w:w/2,d:d/2,c:Math.cos(r*Q8),s:Math.sin(r*Q8)}),box=b=>obb((b[0]+b[1])/2,(b[2]+b[3])/2,b[1]-b[0],b[3]-b[2],0);
 function over(a,b,m=0){const dx=b.x-a.x,dz=b.z-a.z;for(const [x,z] of [[a.c,a.s],[-a.s,a.c],[b.c,b.s],[-b.s,b.c]]){const R=o=>o.w*Math.abs(x*o.c+z*o.s)+o.d*Math.abs(-x*o.s+z*o.c);if(Math.abs(dx*x+dz*z)>=R(a)+R(b)+m-1e-6)return false}return true}
 /* 모형을 통째로 복사. 거울은 따로 다시 만들고, 조명은 느려지지 않게 빛 없이 복사 */
-function cloneModel(g){const map=new Map(),go=o=>{if(o.isLight)return null;let n;if(o.isReflector){n=new Reflector(o.geometry,{textureWidth:512,textureHeight:1024,color:0xb9bcc0});n.position.copy(o.position);n.quaternion.copy(o.quaternion);n.scale.copy(o.scale)}else n=o.clone(false);map.set(o,n);for(const c of o.children){const k=go(c);if(k)n.add(k)}return n};return[go(g),map]}
+function cloneModel(g){const map=new Map(),go=o=>{if(o.isLight)return null;let n;if(o.isReflector){n=tame(new Reflector(o.geometry,{textureWidth:512,textureHeight:1024,color:0xb9bcc0}));n.position.copy(o.position);n.quaternion.copy(o.quaternion);n.scale.copy(o.scale)}else n=o.clone(false);map.set(o,n);for(const c of o.children){const k=go(c);if(k)n.add(k)}return n};return[go(g),map]}
 const MAXC=20,copies=()=>items.filter(i=>i.id.includes('~'));
 function spawn(base,n){const s=byId(base);if(!s||byId(base+'~'+n)||copies().length>=MAXC)return null;const [g,map]=cloneModel(s.g),it={...s,id:base+'~'+n,base,g,def:{...s.def,out:false},out:false,name:s.name.replace(/ \d$/,'')+' 복제 '+(n-1),short:(s.short||s.name).replace(/ \d$/,'')+' 복제 '+(n-1)};
  for(const k of ['body','up','legs','sh'])if(s[k])it[k]=map.get(s[k]);if(s.leaf)it.leaf=s.leaf.map(e=>{const n=map.get(e);n.userData={...e.userData,open:false};n.rotation.y=0;return n});if(s.sf)it.sf={ends:s.sf.ends.map(e=>map.get(e)),mid:map.get(s.sf.mid),dec:map.get(s.sf.dec)};fur.add(g);items.push(it);addTag(it);return it}
@@ -512,7 +537,7 @@ const mark=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:0x
 let sel=null,held=false,moving=false,at=[0,0];
 /* 여닫는 문 : userData.open 이면 swing 각도까지 부드럽게 돌아감 */
 const leaves=()=>[door,...items.flatMap(i=>i.leaf||[])];
-function step(now){let more=false;for(const o of leaves()){const t=o.userData.open?o.userData.swing:0,v=o.rotation.y;if(v!==t){if(now||rm||Math.abs(t-v)<.01)o.rotation.y=t;else{o.rotation.y=v+(t-v)*.16;more=true}}}for(const it of items){const g=it.g;g.visible=!it.out;const p=g.position,H0=it===sel&&held,y=H0?.12:0,tx=H0?at[0]:it.x,tz=H0?at[1]:it.z,a=-it.r*Q8,f=now||rm?1:H0?.45:.28;
+function step(now){gl.shadowMap.needsUpdate=true;let more=false;for(const o of leaves()){const t=o.userData.open?o.userData.swing:0,v=o.rotation.y;if(v!==t){if(now||rm||Math.abs(t-v)<.01)o.rotation.y=t;else{o.rotation.y=v+(t-v)*.16;more=true}}}for(const it of items){const g=it.g;g.visible=!it.out;const p=g.position,H0=it===sel&&held,y=H0?.12:0,tx=H0?at[0]:it.x,tz=H0?at[1]:it.z,a=-it.r*Q8,f=now||rm?1:H0?.45:.28;
   p.x+=(tx-p.x)*f;p.z+=(tz-p.z)*f;p.y+=(y-p.y)*f;g.rotation.y+=(a-g.rotation.y)*f;
   if(Math.abs(tx-p.x)+Math.abs(tz-p.z)+Math.abs(y-p.y)+Math.abs(a-g.rotation.y)>.002)more=true;else{p.set(tx,y,tz);g.rotation.y=a}
   it.tag[1]=p.x;it.tag[3]=p.z}
@@ -575,7 +600,7 @@ function spot(e){aim(e);const {origin:o,direction:d}=ray.ray,Z=sel?.loose?FZ:ZMA
 let off=[0,0],timer=0,down=null,tapT=0,tapI=null;
 function grab(e,it){shut();held=true;pick(it);dragY=mode==='up'?hitY:clamp(hitY,0,EYE.y-.35);const p=spot(e);off=[it.x-p[0],it.z-p[1]];at=[it.x,it.z];navigator.vibrate?.(15);cv.style.cursor='move'}
 /* 끄는 동안은 방 안 어디든 지나가고, 파란 표시가 놓일 자리를 미리 보여 줌 */
-function drag(e){const p=spot(e),[w,d]=ext(sel),c=(v,a,b)=>a>b?(a+b)/2:clamp(v,a,b);at=[c(p[0]+off[0],W+w/2,E-w/2),c(p[1]+off[1],N+d/2,(sel.loose?FZ:ZMAX)-d/2)];
+function drag(e){moved();const p=spot(e),[w,d]=ext(sel),c=(v,a,b)=>a>b?(a+b)/2:clamp(v,a,b);at=[c(p[0]+off[0],W+w/2,E-w/2),c(p[1]+off[1],N+d/2,(sel.loose?FZ:ZMAX)-d/2)];
  put(sel,sel.loose?settle(sel,at[0],at[1]):solve(sel,at[0],at[1]));go()}
 function drop(){clearTimeout(timer);down=null;if(held){held=false;cv.style.cursor='';save();go();doorNote(sel)}}
 /* 한 번 누르면 선택, 두 번 누르면 설정 */
@@ -668,12 +693,12 @@ linked=fromHash();updUi();addEventListener('hashchange',()=>{if(fromHash()){link
 $('fl').onclick=()=>{const v=FL>0;flip(v);try{localStorage.setItem('cw7-flip2',v?'1':'0')}catch{}cloudPush();toast(v?'주방이 왼쪽인 방향으로 바꿨어요':'도면 방향으로 바꿨어요')};
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 const need=()=>{if(!dirty){dirty=true;requestAnimationFrame(render)}};
-function size(){gl.setPixelRatio(Math.min(devicePixelRatio,2));gl.setSize(innerWidth,innerHeight,false);need()}
+function size(){ratio=FULL();gl.setPixelRatio(ratio);gl.setSize(innerWidth,innerHeight,false);need()}
 const FG=scene.fog,BG=new T.Color(0xdfe3e6);
-function set(m){mode=m;const i=m==='in';$('pad').hidden=!i;halt();ceil.visible=i;out.visible=i;line.visible=!i&&!!line.userData.on;cut.constant=i?99:CUT;for(const c of caps)c.visible=!i;$('tags').hidden=i;scene.fog=i?FG:null;scene.background=i?null:BG;$('in').setAttribute('aria-pressed',i);$('up').setAttribute('aria-pressed',!i);need()}
-$('in').onclick=()=>set('in');$('up').onclick=()=>set('up');$('fu').onclick=()=>{fur.visible=!fur.visible;pick(null);fuText();need()};$('re').onclick=()=>{Object.assign(st8,init);EYE.copy(HOME);need()};
-function turn(dx,dy){dx*=FL;if(mode==='in'){const k=cam.fov*Math.PI/180/innerHeight;st8.yaw-=dx*k;st8.pitch=clamp(st8.pitch+dy*k,-1.45,1.45)}else{st8.oy-=dx*.006;st8.op=clamp(st8.op+dy*.005,.2,1.5)}need()}
-function zoom(f){if(mode==='in')st8.fov=clamp(st8.fov*f,25,115);else st8.dist=clamp(st8.dist*f,3,26);need()}
+function set(m){mode=m;gl.shadowMap.needsUpdate=true;const i=m==='in';$('pad').hidden=!i;halt();ceil.visible=i;out.visible=i;line.visible=!i&&!!line.userData.on;cut.constant=i?99:CUT;for(const c of caps)c.visible=!i;$('tags').hidden=i;scene.fog=i?FG:null;scene.background=i?null:BG;$('in').setAttribute('aria-pressed',i);$('up').setAttribute('aria-pressed',!i);need()}
+$('in').onclick=()=>set('in');$('up').onclick=()=>set('up');$('fu').onclick=()=>{fur.visible=!fur.visible;gl.shadowMap.needsUpdate=true;pick(null);fuText();need()};$('re').onclick=()=>{Object.assign(st8,init);EYE.copy(HOME);need()};
+function turn(dx,dy){moved();dx*=FL;if(mode==='in'){const k=cam.fov*Math.PI/180/innerHeight;st8.yaw-=dx*k;st8.pitch=clamp(st8.pitch+dy*k,-1.45,1.45)}else{st8.oy-=dx*.006;st8.op=clamp(st8.op+dy*.005,.2,1.5)}need()}
+function zoom(f){moved();if(mode==='in')st8.fov=clamp(st8.fov*f,25,115);else st8.dist=clamp(st8.dist*f,3,26);need()}
 const P=new Map();let gap=0;
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);gap=0;
  if(P.size>1)return drop();const gate=onDoor(e),it=gate?null:under(e);down={x:e.clientX,y:e.clientY,it};if(gate)timer=setTimeout(()=>{if(down&&!down.go){down.go=1;swingDoor()}},380);else if(it)timer=setTimeout(()=>{if(down)grab(e,it)},320)});
@@ -694,7 +719,7 @@ let last=0;
 function walk(t){if(!keys.size||mode!=='in'){last=0;return}const dt=last?Math.min(.05,(t-last)/1000):.016;last=t;
  let f=(keys.has('u')?1:0)-(keys.has('d')?1:0),q=(keys.has('r')?1:0)-(keys.has('l')?1:0);const n=Math.hypot(f,q);
  if(n){const v=1.15*dt/n,sn=Math.sin(st8.yaw),c=Math.cos(st8.yaw),dx=(sn*f+FL*c*q)*v,dz=(-c*f+FL*sn*q)*v;
-  if(canGo(EYE.x+dx,EYE.z))EYE.x+=dx;if(canGo(EYE.x,EYE.z+dz))EYE.z+=dz;need()}
+  if(canGo(EYE.x+dx,EYE.z))EYE.x+=dx;if(canGo(EYE.x,EYE.z+dz))EYE.z+=dz;moved();need()}
  requestAnimationFrame(walk)}
 const press1=k=>{if(!keys.size){keys.add(k);last=0;requestAnimationFrame(walk)}else keys.add(k)},halt=()=>keys.clear();
 const DIR={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',KeyW:'u',KeyS:'d',KeyA:'l',KeyD:'r'};
