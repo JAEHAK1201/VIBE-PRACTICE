@@ -2,10 +2,10 @@
 <html lang="ko"><head><meta charset="utf-8">
 <title>우리 집 3D</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style id="css">
 :root{color-scheme:light;--ink:#1c222d;--paper:#fff}
-*{box-sizing:border-box}
+*{box-sizing:border-box;touch-action:manipulation}
 html,body{height:100%}
 body{margin:0;overflow:hidden;background:#dfe3e6;color:var(--ink);font:16px/1.5 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
@@ -14,6 +14,7 @@ header{position:fixed;left:16px;top:14px;max-width:calc(100% - 32px);background:
 h1{font-size:17px;line-height:1.3;margin:0;font-weight:700}
 header p{margin:1px 0 0;font-size:13px;color:#4d5663}
 #ctl{position:fixed;inset:auto 0 14px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:none;flex-direction:column;align-items:center}
+nav,nav *,header,header *{touch-action:none}
 nav{pointer-events:auto;display:flex;background:var(--ink);border-radius:8px;padding:4px;white-space:nowrap}
 button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 16px;border:0;border-radius:5px;background:none;color:#fff;cursor:pointer}
 button[aria-pressed=true]{background:#fff;color:var(--ink)}
@@ -488,11 +489,12 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 /* ---------- 가볍게 하기 3 : 화면 크기에 맞춰 해상도를 정하고, 느리면 한 단계씩 낮춤 ----------
    해상도를 바꾸면 그림판을 새로 만들어야 해서, 움직일 때마다 바꾸지 않고 꼭 필요할 때만 바꿈 */
 let moveOn=false,moveT=0,ratio=0,lastR=0,gaps=[],coolT=0,Q=1;try{Q=clamp((+localStorage.getItem('cw7-q')||1)+.12,.64,1)}catch{}
-const FULL=()=>Math.max(.75,Math.min(devicePixelRatio,LITE?1:TOUCH?1.75:2,Math.sqrt(2.4e6/(innerWidth*innerHeight)))*Q);
+let scrW=cv.clientWidth||window['inner'+'Width'],scrH=cv.clientHeight||window['inner'+'Height'];
+const FULL=()=>Math.max(.75,Math.min(devicePixelRatio,LITE?1:TOUCH?1.75:2,Math.sqrt(2.4e6/(scrW*scrH)))*Q);
 function moved(){moveOn=true;clearTimeout(moveT);moveT=setTimeout(()=>{moveOn=false;gaps=[];lastR=0;need()},170)}
 function pace(){const t=performance.now(),d=t-lastR,f=!lastR||d>2500;lastR=t;if(!moveOn||f||t<coolT)return;gaps.push(d);if(gaps.length<14)return;const m=[...gaps].sort((a,b)=>a-b)[7];gaps=[];if(m>36&&Q>.64){Q=Math.max(.64,Q*(m>70?.7:.84));coolT=t+1500;try{localStorage.setItem('cw7-q',Q.toFixed(2))}catch{}}}
 function render(){dirty=false;frame++;pace();{const q=FULL();if(Math.abs(q-ratio)>.02){ratio=q;gl.setPixelRatio(q)}}
- wet.visible=mode==='up'||EYE.x>-.4&&EYE.z>3.05||Math.abs(door.rotation.y)>.001&&EYE.z>1.6;const w=innerWidth,h=innerHeight;cam.aspect=w/h;
+ wet.visible=mode==='up'||EYE.x>-.4&&EYE.z>3.05||Math.abs(door.rotation.y)>.001&&EYE.z>1.6;const w=scrW,h=scrH;cam.aspect=w/h;
  if(mode==='in'){cam.fov=clamp(st8.fov*(w<h?1.22:1),25,125);cam.position.copy(EYE);const c=Math.cos(st8.pitch);cam.lookAt(EYE.x+Math.sin(st8.yaw)*c,EYE.y+Math.sin(st8.pitch),EYE.z-Math.cos(st8.yaw)*c)}
  else{cam.fov=42;const d=st8.dist*(w<h?Math.min(1.9,h/w):1),c=Math.cos(st8.op);cam.position.set(MID.x+Math.sin(st8.oy)*c*d,MID.y+Math.sin(st8.op)*d,MID.z+Math.cos(st8.oy)*c*d);cam.lookAt(MID)}
  if(w<760&&document.body.classList.contains('open'))cam.setViewOffset(w,h,0,h*.24,w,h);else cam.clearViewOffset();
@@ -651,7 +653,7 @@ $('fp').onclick=()=>{const it=sel;if(!it?.ld)return;const h=it.h;it.h=side(it)>0
 $('wl').onchange=()=>{const it=sel;if(!it)return;if($('wl').checked){it.loose=false;if(!put(it,solve(it,it.x,it.z))){it.loose=true;$('wl').checked=false;return toast('벽에 붙일 자리가 없어요')}toast('벽에 붙였어요')}else{it.loose=true;toast('이제 방 안 어디든 놓을 수 있어요')}save();go()};
 $('os').onclick=()=>{const it=sel;if(!it)return;const o={w:it.w,d:it.d,h:it.h},had=touch(it);Object.assign(it,{w:it.def.w,d:it.def.d,h:it.ld?it.h:it.def.h});inLim(it);if(!put(it,it.loose?settle(it,it.x,it.z):solve(it,it.x,it.z,0,had))){Object.assign(it,o);return toast('공간이 부족해요')}fit(it);rows(it);save();go()};
 
-const ray=new T.Raycaster(),aim=e=>ray.setFromCamera(new T.Vector2(FL*(e.clientX/innerWidth*2-1),1-e.clientY/innerHeight*2),cam);
+const ray=new T.Raycaster(),aim=e=>ray.setFromCamera(new T.Vector2(FL*(e.clientX/scrW*2-1),1-e.clientY/scrH*2),cam);
 /* 잡은 지점의 높이. 끄는 동안 이 높이의 수평면을 따라 움직여야 가구가 손가락을 그대로 따라옴 */
 let hitY=0,dragY=0;
 function under(e){if(!fur.visible)return null;aim(e);const h=ray.intersectObjects(items.filter(i=>!i.out).map(i=>i.g),true)[0];if(!h||mode==='in'&&(w=>w&&w.distance<h.distance-.03)(roomHit()))return null;hitY=h.point.y;let o=h.object;while(o.parent!==fur)o=o.parent;return items.find(i=>i.g===o)}
@@ -703,7 +705,7 @@ const same=()=>code()===SEED&&FL<0===BASE.f;
 function updUi(){const on=editor&&!!art;$('upd').hidden=!on;document.body.classList.toggle('own',on);$('upd').classList.toggle('same',same());$('tn').hidden=!on||same();$('live').hidden=!linked;$('live').textContent='따로 받은 배치를 보는 중'}
 /* 화면 상태가 아니라 원본 조각(css, ui 틀, 스크립트)으로 페이지를 다시 조립. 조각을 고치면 여기에도 그대로 반영됨 */
 const pageHtml=d=>{const raw=i=>$(i).textContent,esc=t=>t.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'),end='</'+'script>';
- return '<!DOCTYPE html>\n<html lang="ko"><head><meta charset="utf-8">\n<title>'+esc(document.querySelector('title').textContent)+'</title>\n<meta name="claude:search" content="'+esc(document.querySelector('meta[name="claude:search"]').content)+'">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<style id="css">'+raw('css')+'</style></head><body>\n<template id="ui">'+$('ui').innerHTML+'</template>\n<div id="msg">방을 만드는 중…</div>\n<script id="seed" type="application/json">'+JSON.stringify(d)+end+'\n<script id="boot">'+raw('boot')+end+'\n<script id="imap" type="importmap">'+raw('imap')+end+'\n<script id="app" type="module">'+raw('app')+end+'</body></html>\n'};
+ return '<!DOCTYPE html>\n<html lang="ko"><head><meta charset="utf-8">\n<title>'+esc(document.querySelector('title').textContent)+'</title>\n<meta name="claude:search" content="'+esc(document.querySelector('meta[name="claude:search"]').content)+'">\n<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">\n<style id="css">'+raw('css')+'</style></head><body>\n<template id="ui">'+$('ui').innerHTML+'</template>\n<div id="msg">방을 만드는 중…</div>\n<script id="seed" type="application/json">'+JSON.stringify(d)+end+'\n<script id="boot">'+raw('boot')+end+'\n<script id="imap" type="importmap">'+raw('imap')+end+'\n<script id="app" type="module">'+raw('app')+end+'</body></html>\n'};
 $('upd').onclick=async()=>{const b=$('upd');if(b.disabled)return;if(same())return toast('이미 모두에게 보이는 배치예요');pick(null);shut();b.disabled=true;b.textContent='올리는 중';
  const at=Date.now();try{localStorage.setItem('cw7-flip2',FL<0?'1':'0')}catch{}local(at);try{localStorage.setItem('cw7-base',at)}catch{}if(pushT)pushNow();try{sessionStorage.setItem('cw7-done','1')}catch{}
  if(linked)history.replaceState(null,'',location.pathname+location.search);
@@ -754,21 +756,24 @@ linked=fromHash();updUi();addEventListener('hashchange',()=>{if(fromHash()){link
 $('fl').onclick=()=>{const v=FL>0;flip(v);try{localStorage.setItem('cw7-flip2',v?'1':'0')}catch{}cloudPush();toast(v?'주방이 왼쪽인 방향으로 바꿨어요':'도면 방향으로 바꿨어요')};
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 const need=()=>{if(!dirty){dirty=true;requestAnimationFrame(()=>{if(dirty)render()})}};
-function size(){ratio=FULL();gl.setPixelRatio(ratio);gl.setSize(innerWidth,innerHeight,false);need()}
+function size(){scrW=cv.clientWidth||scrW;scrH=cv.clientHeight||scrH;ratio=FULL();gl.setPixelRatio(ratio);gl.setSize(scrW,scrH,false);need()}
 const FG=scene.fog,BG=new T.Color(0xdfe3e6);
 function set(m){mode=m;gl.shadowMap.needsUpdate=true;const i=m==='in';$('pad').hidden=!i;halt();ceil.visible=i;out.visible=i;line.visible=!i&&!!line.userData.on;cut.constant=i?99:CUT;for(const c of caps)c.visible=!i;$('tags').hidden=i;scene.fog=i?FG:null;scene.background=i?null:BG;$('in').setAttribute('aria-pressed',i);$('up').setAttribute('aria-pressed',!i);need()}
 $('in').onclick=()=>set('in');$('up').onclick=()=>set('up');$('fu').onclick=()=>{fur.visible=!fur.visible;gl.shadowMap.needsUpdate=true;pick(null);fuText();need()};$('re').onclick=()=>{Object.assign(st8,init);EYE.copy(HOME);need()};
-function turn(dx,dy){moved();dx*=FL;if(mode==='in'){const k=cam.fov*Math.PI/180/innerHeight;st8.yaw-=dx*k;st8.pitch=clamp(st8.pitch+dy*k,-1.45,1.45)}else{st8.oy-=dx*.006;st8.op=clamp(st8.op+dy*.005,.2,1.5)}need()}
+function turn(dx,dy){moved();dx*=FL;if(mode==='in'){const k=cam.fov*Math.PI/180/scrH;st8.yaw-=dx*k;st8.pitch=clamp(st8.pitch+dy*k,-1.45,1.45)}else{st8.oy-=dx*.006;st8.op=clamp(st8.op+dy*.005,.2,1.5)}need()}
 function zoom(f){moved();if(mode==='in')st8.fov=clamp(st8.fov*f,25,115);else st8.dist=clamp(st8.dist*f,3,26);need()}
 const P=new Map();let gap=0;
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);gap=0;
+/* 떼는 신호를 놓친 손가락이 남아 있으면 한 손가락도 두 손가락으로 잘못 봐서 안 돌아가고 확대만 됨. 첫 손가락이 닿으면 새로 셈 */
+const letGo=()=>{P.clear();gap=0;dragE=null;drop()};
+cv.addEventListener('pointerdown',e=>{if(e.isPrimary&&P.size)letGo();if(/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''))document.activeElement.blur();try{cv.setPointerCapture(e.pointerId)}catch{}P.set(e.pointerId,[e.clientX,e.clientY]);gap=0;
  if(P.size>1)return drop();const gate=onDoor(e),it=gate?null:under(e);down={x:e.clientX,y:e.clientY,it,gate};if(it)timer=setTimeout(()=>{if(down)grab(e,it)},320)});
 let dragE=null;
 cv.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;if(held){P.set(e.pointerId,[e.clientX,e.clientY]);if(!dragE)requestAnimationFrame(()=>{const k=dragE;dragE=null;if(k&&held)drag(k)});dragE={clientX:e.clientX,clientY:e.clientY};return}
  if(down&&P.size===1&&!down.go){if(Math.hypot(e.clientX-down.x,e.clientY-down.y)<7)return;down.go=1;clearTimeout(timer)}
  const dx=e.clientX-p[0],dy=e.clientY-p[1];P.set(e.pointerId,[e.clientX,e.clientY]);
- if(P.size===1)turn(dx,dy);else{const [a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)zoom(gap/d);gap=d}});
+ if(P.size===1)turn(dx,dy);else{const [a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap>30&&d>30)zoom(clamp(gap/d,.8,1.25));gap=d}});
 for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,e=>{P.delete(e.pointerId);gap=0;if(held&&dragE){const k=dragE;dragE=null;drag(k)}if(n==='pointerup'&&down&&!held&&!down.go){if(down.gate){pick(null);swingDoor(down.gate)}else tap(down.it,e.timeStamp)};drop()});
+cv.addEventListener('lostpointercapture',e=>{if(P.delete(e.pointerId)){gap=0;drop()}});addEventListener('blur',letGo);document.addEventListener('visibilitychange',()=>{if(document.hidden)letGo()});
 cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(clamp(e.deltaY,-120,120)*.0012))},{passive:false});
 /* ---------- 걷기 : 방향키, WASD, 화면 화살표 ---------- */
 const FLOOR=[[W,E,N,.31],[W,1.37,.31,2.36],[W,-.285,2.36,K],[HX0,HX1,K-.01,F-.06],[-.95,1.66,V0-.45,V0],[W+.3,E,V1,V0-.73],[-.95,E,V0-.74,V0-.45],[W+.3,AX,V2,V1],[-.325,.55,3.09,3.75],[-.325,.78,3.74,4.515],[-.325,.62,4.5,5.4]],GATE=[HX1-.02,-.3,bz[0]+.02,bz[1]-.02],GATE2=[DW[0]+.045,.52,V0-.01,N+.01],BODY=.16,HOME=EYE.clone(),keys=new Set();
@@ -790,7 +795,13 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagNa
  else if(e.key==='+'||e.key==='=')zoom(.9);else if(e.key==='-')zoom(1.1)});
 addEventListener('keyup',e=>{const k=DIR[e.code];if(k)keys.delete(k)});addEventListener('blur',halt);document.addEventListener('visibilitychange',halt);
 for(const b of document.querySelectorAll('#pad button')){const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press1(k)});for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>keys.delete(k));b.addEventListener('contextmenu',e=>e.preventDefault())}
-let sizeT=0;addEventListener('resize',()=>{clearTimeout(sizeT);sizeT=setTimeout(size,120)});
+let sizeT=0;const sized=()=>{clearTimeout(sizeT);sizeT=setTimeout(()=>{if(cv.clientWidth!==scrW||cv.clientHeight!==scrH||Math.abs(FULL()-ratio)>.02)size()},120)};addEventListener('resize',sized);addEventListener('orientationchange',sized);window.ResizeObserver&&new ResizeObserver(sized).observe(cv);
+/* 두 번 누르거나 두 손가락을 벌려도 브라우저가 페이지를 확대하지 않게 함. 그래도 확대됐으면 원래 크기로 되돌림 */
+cv.addEventListener('touchstart',e=>e.cancelable&&e.preventDefault(),{passive:false});
+for(const n of ['gesturestart','gesturechange','dblclick'])document.addEventListener(n,e=>{if(!/INPUT|TEXTAREA/.test(e.target.tagName||''))e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
+addEventListener('wheel',e=>{if(e.ctrlKey&&e.cancelable)e.preventDefault()},{passive:false});
+{const v=window.visualViewport,m=document.querySelector('meta[name=viewport]'),c=m?.content;let t=0;v?.addEventListener('resize',()=>{if(v.scale<1.02||!m)return;clearTimeout(t);t=setTimeout(()=>{if(v.scale<1.02)return;m.content='width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1';setTimeout(()=>{m.content=c;scrollTo(0,0);need()},60)},150)})}
 
 /* 방 자체를 비춰 은은한 반사광으로 사용 */
 {const use=new Map();scene.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.map?.isCanvasTexture)(use.get(m.map.source)||use.set(m.map.source,new Set()).get(m.map.source)).add(m.map)});
