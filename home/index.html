@@ -64,7 +64,7 @@ header.shut{padding:0;width:44px;height:44px;background:#ffffffd9}header.shut>:n
 <div id="tags" hidden=""></div>
 </template>
 <div id="msg">방을 만드는 중…</div>
-<script id="seed" type="application/json">{"c":"631104116110208060063104030912708006002311143161010600530200368059093060074063131820604503808816313140530450460800630020544100035200103107003803403415014313683610640331250210366410052065170003117829715018000111113660510560151661210378162080040120003133816203603604500311011892030340620031170350054030170163002044210003520012103702490810561870210370311041056187063102652005004506214313305780450340261","f":false,"at":1798096162007}</script>
+<script id="seed" type="application/json">{"c":"6311041161102080600631040309127080060023111431610106005302003680590930600740631318206045038088163131405304504608006300205441000352001031070038034034150143136836106403312502103664100520651700031178297150180001111136605105601516612103781620800401200031338162036036045003110118920303406200311703500540301701630020442100035200121037024908105618702103703110410561870631026520050045062143133057804503402610312204200850650731","f":false,"at":1798096162007}</script>
 <script id="boot">document.body.prepend(document.getElementById('ui').content.cloneNode(true));addEventListener('error',()=>{const m=document.getElementById('msg');if(!window.booted){m.hidden=false;m.textContent='3D 화면을 열지 못했어요. 새로고침하거나 다른 브라우저에서 열어 주세요.'}},true)</script>
 <script id="imap" type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/"}}</script>
 <script id="app" type="module">
@@ -339,6 +339,13 @@ function item(id,name,w,d,k,x,z,o={}){const g=new T.Group();fur.add(g);const it=
   B(-.23,.23,.484,.487,.2045,.2065,pale,g);Cyl(.026,.024,pale,.17,.55,.214,'z',g);B(-.19,-.05,.53,.572,.204,.2065,M(0x5a6167,{roughness:.2}),g);for(const x of [.02,.07])Cyl(.008,.006,pale,x,.55,.207,'z',g)}
  {const g=mk('microwave','전자레인지',.45,.34,2,1.3,K-.19,{h:.26,st:1,free0:1,stack:1}),pale=M(0xdfe2e3,{roughness:.35}),glass=M(0x8f979d,{roughness:.1,metalness:.15});RB(.45,.245,.32,.014,wht,0,.1375,-.01,g);for(const x of [-.18,.18])for(const z of [-.13,.11])Cyl(.014,.016,pale,x,.008,z,'y',g);
   RB(.315,.215,.02,.008,wht,-.06,.1375,.155,g);B(-.19,.055,.07,.205,.1645,.1665,glass,g);RB(.014,.17,.016,.005,pale,.082,.1375,.172,g);B(.112,.205,.19,.225,.1495,.152,M(0x5a6167,{roughness:.2}),g);for(const y of [.145,.08])Cyl(.021,.02,pale,.158,y,.156,'z',g)}
+ // 원목 테이블 85 × 65 × 73 : 네모난 다리, 상판 위에는 아무것도 없음
+ {const g=mk('woodtable','원목 테이블',.85,.65,0,.2,1.2,{h:.73,st:1,free0:1}),topM=M(0xfff0db,{map:woodT,roughness:.5}),legM=M(0xfffaf0,{map:woodT,roughness:.55}),L=.07,x=.425-L/2-.006,z=.325-L/2-.006;
+  const sh=new T.Shape(),a=.425,b=.325,c=.022;sh.moveTo(-a+c,-b);sh.lineTo(a-c,-b);sh.absarc(a-c,-b+c,c,-Math.PI/2,0);sh.lineTo(a,b-c);sh.absarc(a-c,b-c,c,0,Math.PI/2);sh.lineTo(-a+c,b);sh.absarc(-a+c,b-c,c,Math.PI/2,Math.PI);sh.lineTo(-a,-b+c);sh.absarc(-a+c,-b+c,c,Math.PI,Math.PI*1.5);
+  const q=new T.ExtrudeGeometry(sh,{depth:.016,bevelEnabled:true,bevelThickness:.003,bevelSize:0,bevelSegments:1,curveSegments:8}),u=q.attributes.uv,p=q.attributes.position;for(let i=0;i<u.count;i++)u.setXY(i,p.getY(i)*1.5+.5,p.getX(i)*1.1+.5);
+  const t=new T.Mesh(q,topM);t.rotation.x=-Math.PI/2;t.position.y=.711;t.castShadow=t.receiveShadow=true;g.add(t);
+  for(const i of [-1,1])for(const j of [-1,1])RB(L,.709,L,.006,legM,i*x,.3545,j*z,g);
+  for(const j of [-1,1])RB(2*x-L,.085,.022,.002,topM,0,.664,j*(z+.012),g);for(const i of [-1,1])RB(.022,.085,2*z-L,.002,topM,i*(x+.012),.664,0,g)}
  // 장스탠드
  {const g=mk('lamp','스탠드',.34,.34,0,-1.8,-2.71,{h:1.5,free0:1});cone(.12,.13,.025,brass,0,.0125,0,g);cone(.03,.05,.04,brass,0,.045,0,g);Cyl(.009,1.25,brass,0,.66,0,'y',g);cone(.1,.165,.26,shade,0,1.37,0,g,true);const l=new T.PointLight(0xffd3a0,.28,2.8,1.4);l.position.set(.12,1.3,.12);g.add(l)}
  // 스탠드 TV : 27인치
@@ -482,7 +489,7 @@ function addTag(it){const e=document.createElement('span');e.textContent=it.name
 /* ---------- 가구 옮기기 · 돌리기 · 크기 ---------- */
 /* 크기 한계(cm) : pad는 매트리스 바깥 프레임 여유 */
 const LIM={bed:{w:[80,200,'가로'],d:[180,230,'길이'],h:[48,100,'높이']},sofa:{w:[80,250,'가로'],d:[50,110,'깊이'],h:[50,110,'높이']},coffee:{w:[40,140,'가로'],d:[30,90,'깊이'],h:[25,60,'높이']},table:{w:[50,180,'가로'],d:[40,100,'깊이'],h:[60,80,'높이']},wardrobe:{w:[60,240,'가로'],d:[35,70,'깊이'],h:[150,225,'높이']},lamp:{w:[20,60,'가로'],d:[20,60,'깊이'],h:[100,190,'높이']},tv:{w:[50,130,'가로'],d:[25,60,'깊이'],h:[90,160,'높이']},fridge:{w:[45,100,'가로'],d:[50,85,'깊이'],h:[80,190,'높이']},rug:{w:[50,250,'가로'],d:[50,300,'세로']},mirror:{w:[30,120,'가로'],h:[100,220,'높이']},vanity:{w:[50,140,'가로'],d:[30,60,'깊이'],h:[90,150,'높이']},vstool:{w:[25,60,'가로'],d:[25,60,'깊이'],h:[35,55,'높이']},shelf:{w:[100,300,'길이'],d:[20,60,'깊이'],h:[30,120,'높이']},man:{h:[140,200,'키']}};
-LIM.dryer={w:[40,65,'가로'],d:[35,65,'깊이'],h:[50,90,'높이']};LIM.microwave={w:[35,60,'가로'],d:[25,50,'깊이'],h:[20,40,'높이']};LIM.closet80={w:[60,120,'가로'],d:[40,70,'깊이'],h:[150,225,'높이']};LIM.closet40={w:[30,60,'가로'],d:[40,70,'깊이'],h:[150,225,'높이']};LIM.wardrobe2=LIM.wardrobe;LIM.chair1=LIM.chair2={w:[35,60,'가로'],d:[35,65,'깊이'],h:[65,88,'높이']};
+LIM.woodtable={w:[60,180,'가로'],d:[50,100,'세로'],h:[60,80,'높이']};LIM.dryer={w:[40,65,'가로'],d:[35,65,'깊이'],h:[50,90,'높이']};LIM.microwave={w:[35,60,'가로'],d:[25,50,'깊이'],h:[20,40,'높이']};LIM.closet80={w:[60,120,'가로'],d:[40,70,'깊이'],h:[150,225,'높이']};LIM.closet40={w:[30,60,'가로'],d:[40,70,'깊이'],h:[150,225,'높이']};LIM.wardrobe2=LIM.wardrobe;LIM.chair1=LIM.chair2={w:[35,60,'가로'],d:[35,65,'깊이'],h:[65,88,'높이']};
 const DOORS=[[DW[0],.52,N-.1,N+.45],[HX0,HX1,K-.4,K+.1]],BLOCKS=[[1.36,E+.1,.33,1.36],[1.36,E+.1,.31,.33],[1.36,E+.1,1.36,K+.1],[-.29,E+.1,2.35,K+.1],[W-.1,W+.23,N+.34,N+1.18]],ZMAX=K,FZ=K,rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const GAP=.02,WK={N:0,E:1,W:3},Q8=Math.PI/4,byId=id=>items.find(i=>i.id===id);
 const wall0=it=>it.base==='bed'||it.base==='fridge'?'E':'W';
@@ -500,7 +507,7 @@ function spawn(base,n){const s=byId(base);if(!s||byId(base+'~'+n)||copies().leng
 function drop1(it){const k=items.indexOf(it);if(k<0||!it.id.includes('~'))return;items.splice(k,1);tags.splice(tags.indexOf(it.tag),1);it.tag[0].remove();fur.remove(it.g)}
 const body=(it,x=it.x,z=it.z,r=it.r)=>obb(x,z,it.w,it.d,r),doorB=DOORS.map(box),blockB=BLOCKS.map(box),hits=(it,q)=>{const m=it.stack?rest(it,q):null;if(it.stack&&!m)return true;const y=m?m.y:0;return blockB.some((o,i)=>(i===0?y+it.h>1.93:i===4?y+it.h>1.89:!(m&&!m.on&&y===.9))&&over(q,o))}; // 0 냉장고 칸은 높이 193cm까지, 4 에어컨 밑은 189cm까지 들어감
 /* ---------- 올려놓기 : stack 가구는 아래에 있는 가구나 조리대 높이에 맞춰 올라감. y 와 on 은 저장하지 않고 위치로 계산 ---------- */
-const SUP=new Set(['coffee','table','shelf','fridge','dryer']),SINK=box([.04,.89,2.4,2.93]),STOVE=box([1.36,E,1.6,2.33]);
+const SUP=new Set(['coffee','table','woodtable','shelf','fridge','dryer']),SINK=box([.04,.89,2.4,2.93]),STOVE=box([1.36,E,1.6,2.33]);
 /* 그 자리의 받침 높이. 조리대인데 개수대나 가스레인지 위거나 밖으로 튀어나오면 null */
 function rest(it,q){const c=q.x>-.29&&q.z>2.35||q.x>1.38&&q.z>1.38;if(c){const a=q.w*Math.abs(q.c)+q.d*Math.abs(q.s),b=q.w*Math.abs(q.s)+q.d*Math.abs(q.c),ok=(q.x-a>=-.31&&q.z-b>=2.32||q.x-a>=1.35&&q.z-b>=1.36)&&q.x+a<=1.995&&q.z+b<=2.97;return ok&&it.h<=.55&&!over(q,SINK)&&!over(q,STOVE)?{y:.9,on:null}:null}
  let m={y:0,on:null};for(const o of items){if(o===it||o.out||!SUP.has(o.base))continue;const p=body(o),dx=q.x-p.x,dz=q.z-p.z,t=(o.y||0)+o.h;if(Math.abs(dx*p.c+dz*p.s)<=p.w&&Math.abs(-dx*p.s+dz*p.c)<=p.d&&t>m.y&&t<=1.75)m={y:t,on:o}}return m}
@@ -630,11 +637,11 @@ function drop(){clearTimeout(timer);down=null;if(held){held=false;cv.style.curso
 /* 한 번 누르면 선택, 두 번 누르면 설정 */
 function tap(it,t){if(it&&it===tapI&&t-tapT<600){tapI=null;return openCfg(it)}tapI=it;tapT=t;pick(it||null)}
 /* ---------- 배치 저장 · 불러오기 · 링크 ---------- */
-const ALL=['bed','sofa','coffee','table','chair1','chair2','wardrobe','lamp','tv','fridge','rug','mirror','vanity','vstool','shelf','man','wardrobe2','closet80','closet40','dryer','microwave'],PAGE=location.href.split('#')[0],n3=v=>String(Math.round(v)).padStart(3,'0');
+const ALL=['bed','sofa','coffee','table','chair1','chair2','wardrobe','lamp','tv','fridge','rug','mirror','vanity','vstool','shelf','man','wardrobe2','closet80','closet40','dryer','microwave','woodtable'],PAGE=location.href.split('#')[0],n3=v=>String(Math.round(v)).padStart(3,'0');
 const enc=i=>''+((i.r%8)+8)%8+WK[i.wall]+(i.loose?1:0)+n3(i.x*100+200)+n3(i.z*100+300)+n3(i.w*100)+n3(i.d*100)+n3(i.h*100)+(i.out?1:0),n2=v=>String(v).padStart(2,'0');
 const code=()=>ALL.map(id=>enc(byId(id))).join('')+(copies().length?'+'+copies().map(i=>n2(ALL.indexOf(i.base))+n2(i.id.split('~')[1])+enc(i)).join(''):'');
 const dec=t=>{const v=i=>t.slice(i,i+3)/100;return{r:+t[0],wall:'NE W'[+t[1]],loose:t[2]==='1',x:v(3)-2,z:v(6)-3,w:v(9),d:v(12),h:v(15),out:t[18]==='1'}};
-function apply(c){const m=/^((?:[0-7][013][01]\d{15}[01]){16,21})(?:\+((?:\d{4}[0-7][013][01]\d{15}[01]){1,20}))?$/.exec(c);if(!m)return false;
+function apply(c){const m=/^((?:[0-7][013][01]\d{15}[01]){16,22})(?:\+((?:\d{4}[0-7][013][01]\d{15}[01]){1,20}))?$/.exec(c);if(!m)return false;
  const ids=ALL.slice(0,m[1].length/19),L=ids.map((id,n)=>dec(m[1].slice(n*19,n*19+19))),Cp=(m[2]||'').match(/.{23}/g)||[],cp=Cp.map(t=>({b:ALL[+t.slice(0,2)],n:+t.slice(2,4),o:dec(t.slice(4))}));
  if(!L.every(good)||!cp.every(k=>k.b&&k.n>1&&good(k.o)))return false;
  for(const i of copies())drop1(i);ids.forEach((id,n)=>{const it=byId(id);Object.assign(it,L[n]);inLim(it);fit(it)});
@@ -692,12 +699,12 @@ const DEF={};for(const i of items)if(!i.id.includes('~'))DEF[i.id]=[i.def.w,i.de
 const sum=a=>a.reduce((h,v)=>(h*31+v+7)%9973,1);
 function toCode(){const a=[[FL<0?1:0,2]],put=(i,b)=>{const z=[i.w,i.d,i.h].map(v=>Math.round(v*100)),same=z.every((v,k)=>v===DEF[b][k]);a.push([((i.r%8)+8)%8,8],['NEW'.indexOf(i.wall),3],[i.loose?1:0,2],[i.out?1:0,2],[Math.round(i.x*100+200),401],[Math.round(i.z*100+300),601],[same?0:1,2]);if(!same)for(const v of z)a.push([v,400])},cp=copies();
  for(const id of ALL)put(byId(id),id);a.push([cp.length,32]);for(const i of cp){a.push([ALL.indexOf(i.base),64],[+i.id.split('~')[1],100]);put(i,i.base)}
- a.push([sum(a.map(p=>p[0])),9973]);let n=1n;for(const [v,b] of a.reverse())n=n*BigInt(b)+BigInt(v);let o='';while(n){o=DG[Number(n%62n)]+o;n/=62n}return'H3'+o}
-function fromCode(t){let n=0n;for(const c of t.slice(2))n=n*62n+BigInt(DG.indexOf(c));const a=[],g=b=>{const v=Number(n%BigInt(b));n/=BigInt(b);a.push(v);return v},f=g(2)===1,old=t[1]==='1',cnt={1:17,2:19,3:21}[t[1]],one=b=>{const R=g(8),wl='013'[g(3)],lo=g(2),ou=g(2),x=g(401),z=g(601),s=g(2)?[g(400),g(400),g(400)]:DEF[b];return''+R+wl+lo+n3(x)+n3(z)+s.map(n3).join('')+ou};
+ a.push([sum(a.map(p=>p[0])),9973]);let n=1n;for(const [v,b] of a.reverse())n=n*BigInt(b)+BigInt(v);let o='';while(n){o=DG[Number(n%62n)]+o;n/=62n}return'H4'+o}
+function fromCode(t){let n=0n;for(const c of t.slice(2))n=n*62n+BigInt(DG.indexOf(c));const a=[],g=b=>{const v=Number(n%BigInt(b));n/=BigInt(b);a.push(v);return v},f=g(2)===1,old=t[1]==='1',cnt={1:17,2:19,3:21,4:22}[t[1]],one=b=>{const R=g(8),wl='013'[g(3)],lo=g(2),ou=g(2),x=g(401),z=g(601),s=g(2)?[g(400),g(400),g(400)]:DEF[b];return''+R+wl+lo+n3(x)+n3(z)+s.map(n3).join('')+ou};
  let c=ALL.slice(0,cnt).map(one).join('');if(!old){const k=g(32);for(let i=0;i<k;i++){const b=g(64),m=g(100);if(!ALL[b])return null;c+=(i?'':'+')+n2(b)+n2(m)+one(ALL[b])}}
  const k=sum(a);return g(9973)===k&&n===1n?{c,f}:null}
 /* 붙여넣은 글에서 코드나 링크를 찾아 읽음 */
-function readAny(t){let m;for(const u of [t,t.replace(/\s+/g,'')])if(m=/H[123][0-9A-Za-z]{40,}/.exec(u)){const o=fromCode(m[0]);if(o)return o}m=/#S-([0-9A-Za-z]{20,400})/.exec(t);if(m){const u=unpack(m[1]);return{c:u.slice(1),f:u[0]==='1'}}return null}
+function readAny(t){let m;for(const u of [t,t.replace(/\s+/g,'')])if(m=/H[1234][0-9A-Za-z]{40,}/.exec(u)){const o=fromCode(m[0]);if(o)return o}m=/#S-([0-9A-Za-z]{20,400})/.exec(t);if(m){const u=unpack(m[1]);return{c:u.slice(1),f:u[0]==='1'}}return null}
 /* 남의 배치를 열기 전에 내 배치를 저장 목록에 남겨 둠 */
 function backup(){const c=code();if(c===SEED||slots.some(o=>o.c===c))return false;const i=slots.findIndex(o=>o.n==='바꾸기 전 내 배치');if(i>=0)cloudDrop(slots.splice(i,1)[0]);const o=addSlot('바꾸기 전 내 배치',c);keep();cloudSlot(o);return true}
 function show(o,m){const old=code()+FL,b=backup();if(!o||!apply(o.c))return false;flip(o.f);try{localStorage.setItem('cw7-flip2',o.f?'1':'0')}catch{}save();pick(null);shut();go();toast(old===code()+FL?'지금 보고 있는 배치와 같아요':m+(b?'. 내 배치는 저장 목록에 남겼어요':''));return true}
