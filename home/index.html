@@ -51,7 +51,7 @@ header.shut{padding:0;width:44px;height:44px;background:#ffffffd9}header.shut>:n
 <header id="top"><button id="hd" aria-expanded="true" aria-controls="top" aria-label="안내 접기">✕</button><h1>우리 집</h1><p id="hint"><span class="ms">드래그로 둘러보기, 방향키로 걷기, 휠로 확대</span><span class="tc">드래그로 둘러보기, 화살표 버튼으로 걷기</span><br><b>가구를 꾹 누르면 이동, 두 번 누르면 설정</b><br>화장실 문과 베란다 문은 한 번 누르면 여닫혀요</p><button id="fl" aria-pressed="false">⇄ 좌우 반전</button><span id="live" hidden=""></span></header>
 <section id="cfg" class="sheet" aria-label="가구 설정" hidden=""><div class="hd"><b id="cn"></b><button id="cx" aria-label="닫기">✕</button></div>
 <label class="ck"><input type="checkbox" id="wl" checked="">벽에 붙이기</label><div id="dims"></div>
-<div class="ft"><button data-t="l">↺ 45°</button><button data-t="r">↻ 45°</button><button id="os">원래 크기로</button><button id="op2" hidden="">문 열기</button><button id="dp">복제하기</button><button id="dl" hidden="">복제본 지우기</button><button id="ex">빼서 보관함에 넣기</button></div></section>
+<div class="ft"><button data-t="l">↺ 45°</button><button data-t="r">↻ 45°</button><button id="os">원래 크기로</button><button id="op2" hidden="">문 열기</button><button id="fp" hidden="">책장 좌우 바꾸기</button><button id="dp">복제하기</button><button id="dl" hidden="">복제본 지우기</button><button id="ex">빼서 보관함에 넣기</button></div></section>
 <section id="box" class="sheet" aria-label="보관함" hidden=""><div class="hd"><b>보관함</b><button id="bc" aria-label="닫기">✕</button></div><p id="empty">비어 있어요. 가구를 두 번 눌러 설정을 열면 뺄 수 있어요.</p><ul id="outs"></ul><div class="ft"><button id="fu">모두 숨기기</button></div></section>
 <section id="pan" class="sheet" aria-label="배치 저장" hidden=""><div class="hd"><b>저장한 배치</b><button id="px" aria-label="닫기">✕</button></div><p id="where"></p><p id="none">아직 저장한 배치가 없어요.</p><ul id="slots"></ul><div class="ft"><button id="add">지금 배치 저장</button><button id="rs">처음 배치로 되돌리기</button></div></section>
 <section id="shr" class="sheet" aria-label="공유" hidden=""><div class="hd"><b>배치 주고받기</b><button id="sx" aria-label="닫기">✕</button></div>
@@ -64,7 +64,7 @@ header.shut{padding:0;width:44px;height:44px;background:#ffffffd9}header.shut>:n
 <div id="tags" hidden=""></div>
 </template>
 <div id="msg">방을 만드는 중…</div>
-<script id="seed" type="application/json">{"c":"63110411611020806006310403091270800600231114316101060053020036805909306007406313182060450380881631314053045046080063002054410003520010310700380340341501431368361064033125021036641005206517000311782971501800011111366051056015166121037816208004012000313381620360360450031101189203034062003117035005403017016300204421000352001210370249081056187021037031104105618706310265200500450621431330578045034026103122042008506507310311702801502000011","f":false,"at":1798096162007}</script>
+<script id="seed" type="application/json">{"c":"6311041161102080600631040309127080060023111431610106005302003680590930600740631318206045038088163131405304504608006300205441000352001031070038034034150143136836106403312502103664100520651700031178297150180001111136605105601516612103781620800401200031338162036036045003110118920303406200311703500540301701630020442100035200121037024908105618702103703110410561870631026520050045062143133057804503402610312204200850650731031170280150200001103122040014011807710312904400300400711","f":false,"at":1798096162007}</script>
 <script id="boot">document.body.prepend(document.getElementById('ui').content.cloneNode(true));addEventListener('error',()=>{const m=document.getElementById('msg');if(!window.booted){m.hidden=false;m.textContent='3D 화면을 열지 못했어요. 새로고침하거나 다른 브라우저에서 열어 주세요.'}},true)</script>
 <script id="imap" type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/"}}</script>
 <script id="app" type="module">
@@ -347,6 +347,13 @@ function item(id,name,w,d,k,x,z,o={}){const g=new T.Group();fur.add(g);const it=
   const t=new T.Mesh(q,topM);t.rotation.x=-Math.PI/2;t.position.y=.711;t.castShadow=t.receiveShadow=true;g.add(t);
   for(const i of [-1,1])for(const j of [-1,1])RB(L,.709,L,.006,legM,i*x,.3545,j*z,g);
   for(const j of [-1,1])RB(2*x-L,.085,.022,.002,topM,0,.664,j*(z+.012),g);for(const i of [-1,1])RB(.022,.085,2*z-L,.002,topM,i*(x+.012),.664,0,g)}
+ // 책장 책상 : 상판 140(160) × 55 × 2.8 높이 76.5, 책장 34 × 118 × 73.5 (칸 높이 32.5 두 칸). 앉는 쪽이 +z, 책장은 앉았을 때 오른쪽이 기본
+ {const g=mk('ldesk','책장 책상',1.4,1.18,0,.2,1,{h:.77,st:1,free0:1}),iv=M(0xf3f0e8,{roughness:.5}),inn=M(0xe9e5da,{roughness:.6}),S=new T.Group();g.add(S);
+  for(const y of [.014,.3675,.721])RB(y<.7&&y>.1?.32:.34,.028,y<.7&&y>.1?1.124:1.18,.003,y<.7&&y>.1?inn:iv,0,y,0,S);for(const z of [-.576,.576])RB(.34,.679,.028,.003,iv,0,.3675,z,S);RB(.018,.679,1.124,.002,iv,-.161,.3675,0,S);
+  const top=RB(1.4,.029,.55,.003,iv,0,.7505,-.315,g),leg=RB(.028,.736,.55,.003,iv,.686,.368,-.315,g);items.at(-1).ld={S,top,leg}}
+ // 4단 서랍장 30 × 40 × 71 (책상과 따로 파는 상품)
+ {const g=mk('drawer4','4단 서랍장',.3,.4,0,.9,1.4,{h:.71,st:1,free0:1}),iv=M(0xf3f0e8,{roughness:.5}),dk=M(0x8d887e,{roughness:.8});RB(.3,.028,.4,.003,iv,0,.696,0,g);for(const k of [-1,1])RB(.014,.682,.38,.002,iv,k*.143,.341,-.01,g);RB(.272,.67,.36,.002,dk,0,.341,-.012,g);
+  for(let i=0;i<4;i++)RB(.295,.155,.018,.003,iv,0,.08+i*.1745,.19,g)}
  // 줄무늬 러그 150 × 200 : 사진의 줄 굵기와 색을 그대로 옮겨 그림 (갈색 줄 가운데에서 반 주기, 좌우 대칭으로 네 번 반복)
  {const half=[[3,'4d3329'],[2,'c6c0a7'],[3,'99795f'],[3,'aba796'],[4,'8f8b74'],[1.5,'56524e'],[3.5,'b9af91'],[2,'7e7a6e'],[3,'5d554c'],[4.5,'45586b'],[3,'5d544a'],[2,'77736a'],[4,'b6ad93'],[1.7,'613f3c'],[1.5,'56594c'],[4,'8d8a70'],[2.5,'a9a693'],[3.5,'a08068'],[1.5,'b6ac8f'],[7,'929a97'],[3,'997561'],[1.5,'b4b09e'],[3.5,'918d78'],[2.5,'4d463d'],[4,'ada38a'],[1.3,'928c7c']];
   const hw=half.reduce((a,b)=>a+b[0],0),t=tex(2432,96,(g,w,h)=>{const k=w/(hw*8);for(let n=0;n<4;n++)for(const dir of [1,-1]){let x=(n+(dir<0?1:0))*hw*2;for(const [q,c] of half){const a=dir>0?x:x-q;g.fillStyle='#'+c;const p=Math.round(a*k);g.fillRect(p,0,Math.round((a+q)*k)-p,h);x+=dir*q}}
@@ -413,7 +420,7 @@ function compact(g,keep=new Set()){const B=new Map();for(const o of [...g.childr
  for(const L of B.values()){if(L.length<2)continue;const q=mergeGeometries(L.map(o=>{o.updateMatrix();return o.geometry.clone().applyMatrix4(o.matrix)}));if(!q)continue;const n=new T.Mesh(q,L[0].material);n.castShadow=L[0].castShadow;n.receiveShadow=L[0].receiveShadow;for(const o of L){g.remove(o);o.geometry.dispose()}g.add(n)}}
 /* 욕실 안은 따로 묶어 두고, 문이 닫혀 있으면 그리지 않음 */
 const wet=new T.Group();{const c=new T.Vector3(),b3=new T.Box3();for(const o of [...room.children])if(o!==door&&!o.userData.cap&&(o.isMesh||o.isGroup)){b3.setFromObject(o).getCenter(c);if(b3.min.x>-.34&&b3.min.z>3.05)wet.add(o)}room.add(wet)}
-compact(room);compact(ceil);{const keep=new Set(items.flatMap(i=>[i.sh,...(i.sf?[...i.sf.ends,i.sf.mid]:[])]));for(const i of items)compact(i.g,keep)}
+compact(room);compact(ceil);{const keep=new Set(items.flatMap(i=>[i.sh,...(i.sf?[...i.sf.ends,i.sf.mid]:[]),...(i.ld?[i.ld.top,i.ld.leg]:[])]));for(const i of items)compact(i.g,keep)}
 /* ---------- 가볍게 하기 2 : 거울은 실제로 보일 때만, 움직이는 동안은 번갈아 다시 그림 ---------- */
 const WALLS=[[HX1,-.325,K,3.16],[HX1,-.325,3.91,F],[-.325,E,K,3.09],[.685,E,4.515,F],[W,HX0-.03,K,F],[W,DW[0],V0,N],[DW[1],E,V0,N],[1.37,E,.31,.33],[1.37,E,1.36,1.38]],SHUT=[HX1,-.33,3.16,3.91];
 const blocked=(ax,az,bx,bz2,q)=>{let a=0,b=.985;for(const [p,d,lo,hi] of [[ax,bx-ax,q[0],q[1]],[az,bz2-az,q[2],q[3]]]){if(Math.abs(d)<1e-6){if(p<=lo||p>=hi)return false;continue}let u=(lo-p)/d,v=(hi-p)/d;if(u>v)[u,v]=[v,u];a=Math.max(a,u);b=Math.min(b,v)}return a<b};
@@ -500,7 +507,7 @@ function addTag(it){const e=document.createElement('span');e.textContent=it.name
 /* ---------- 가구 옮기기 · 돌리기 · 크기 ---------- */
 /* 크기 한계(cm) : pad는 매트리스 바깥 프레임 여유 */
 const LIM={bed:{w:[80,200,'가로'],d:[180,230,'길이'],h:[48,100,'높이']},sofa:{w:[80,250,'가로'],d:[50,110,'깊이'],h:[50,110,'높이']},coffee:{w:[40,140,'가로'],d:[30,90,'깊이'],h:[25,60,'높이']},table:{w:[50,180,'가로'],d:[40,100,'깊이'],h:[60,80,'높이']},wardrobe:{w:[60,240,'가로'],d:[35,70,'깊이'],h:[150,225,'높이']},lamp:{w:[20,60,'가로'],d:[20,60,'깊이'],h:[100,190,'높이']},tv:{w:[50,130,'가로'],d:[25,60,'깊이'],h:[90,160,'높이']},fridge:{w:[45,100,'가로'],d:[50,85,'깊이'],h:[80,190,'높이']},rug:{w:[50,250,'가로'],d:[50,300,'세로']},mirror:{w:[30,120,'가로'],h:[100,220,'높이']},vanity:{w:[50,140,'가로'],d:[30,60,'깊이'],h:[90,150,'높이']},vstool:{w:[25,60,'가로'],d:[25,60,'깊이'],h:[35,55,'높이']},shelf:{w:[100,300,'길이'],d:[20,60,'깊이'],h:[30,120,'높이']},man:{h:[140,200,'키']}};
-LIM.striperug={w:[60,300,'가로'],d:[60,350,'세로']};LIM.woodtable={w:[60,180,'가로'],d:[50,100,'세로'],h:[60,80,'높이']};LIM.dryer={w:[40,65,'가로'],d:[35,65,'깊이'],h:[50,90,'높이']};LIM.microwave={w:[35,60,'가로'],d:[25,50,'깊이'],h:[20,40,'높이']};LIM.closet80={w:[60,120,'가로'],d:[40,70,'깊이'],h:[150,225,'높이']};LIM.closet40={w:[30,60,'가로'],d:[40,70,'깊이'],h:[150,225,'높이']};LIM.wardrobe2=LIM.wardrobe;LIM.chair1=LIM.chair2={w:[35,60,'가로'],d:[35,65,'깊이'],h:[65,88,'높이']};
+LIM.striperug={w:[60,300,'가로'],d:[60,350,'세로']};LIM.ldesk={w:[140,160,'가로',20]};LIM.drawer4={w:[25,60,'가로'],d:[30,60,'깊이'],h:[40,100,'높이']};LIM.woodtable={w:[60,180,'가로'],d:[50,100,'세로'],h:[60,80,'높이']};LIM.dryer={w:[40,65,'가로'],d:[35,65,'깊이'],h:[50,90,'높이']};LIM.microwave={w:[35,60,'가로'],d:[25,50,'깊이'],h:[20,40,'높이']};LIM.closet80={w:[60,120,'가로'],d:[40,70,'깊이'],h:[150,225,'높이']};LIM.closet40={w:[30,60,'가로'],d:[40,70,'깊이'],h:[150,225,'높이']};LIM.wardrobe2=LIM.wardrobe;LIM.chair1=LIM.chair2={w:[35,60,'가로'],d:[35,65,'깊이'],h:[65,88,'높이']};
 const DOORS=[[DW[0],.52,N-.1,N+.45],[HX0,HX1,K-.4,K+.1]],BLOCKS=[[1.36,E+.1,.33,1.36],[1.36,E+.1,.31,.33],[1.36,E+.1,1.36,K+.1],[-.29,E+.1,2.35,K+.1],[W-.1,W+.23,N+.34,N+1.18]],ZMAX=K,FZ=K,rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const GAP=.02,WK={N:0,E:1,W:3},Q8=Math.PI/4,byId=id=>items.find(i=>i.id===id);
 const wall0=it=>it.base==='bed'||it.base==='fridge'?'E':'W';
@@ -514,16 +521,22 @@ function over(a,b,m=0){const dx=b.x-a.x,dz=b.z-a.z;for(const [x,z] of [[a.c,a.s]
 function cloneModel(g){const map=new Map(),go=o=>{if(o.isLight)return null;let n;if(o.isReflector){n=tame(new Reflector(o.geometry,{textureWidth:MW,textureHeight:MW*2,color:0xb9bcc0}));n.position.copy(o.position);n.quaternion.copy(o.quaternion);n.scale.copy(o.scale)}else n=o.clone(false);map.set(o,n);for(const c of o.children){const k=go(c);if(k)n.add(k)}return n};return[go(g),map]}
 const MAXC=20,copies=()=>items.filter(i=>i.id.includes('~'));
 function spawn(base,n){const s=byId(base);if(!s||byId(base+'~'+n)||copies().length>=MAXC)return null;const [g,map]=cloneModel(s.g),it={...s,id:base+'~'+n,base,g,def:{...s.def,out:false},out:false,name:s.name.replace(/ \d$/,'')+' 복제 '+(n-1),short:(s.short||s.name).replace(/ \d$/,'')+' 복제 '+(n-1)};
- for(const k of ['body','up','legs','sh'])if(s[k])it[k]=map.get(s[k]);if(s.leaf)it.leaf=s.leaf.map(e=>{const n=map.get(e);n.userData={...e.userData,open:false};n.rotation.y=0;return n});if(s.sf)it.sf={ends:s.sf.ends.map(e=>map.get(e)),mid:map.get(s.sf.mid),dec:map.get(s.sf.dec)};fur.add(g);items.push(it);addTag(it);return it}
+ for(const k of ['body','up','legs','sh'])if(s[k])it[k]=map.get(s[k]);if(s.leaf)it.leaf=s.leaf.map(e=>{const n=map.get(e);n.userData={...e.userData,open:false};n.rotation.y=0;return n});if(s.sf)it.sf={ends:s.sf.ends.map(e=>map.get(e)),mid:map.get(s.sf.mid),dec:map.get(s.sf.dec)};if(s.ld)it.ld=Object.fromEntries(Object.entries(s.ld).map(([k,o])=>[k,map.get(o)]));fur.add(g);items.push(it);addTag(it);return it}
 function drop1(it){const k=items.indexOf(it);if(k<0||!it.id.includes('~'))return;items.splice(k,1);tags.splice(tags.indexOf(it.tag),1);it.tag[0].remove();fur.remove(it.g)}
-const body=(it,x=it.x,z=it.z,r=it.r)=>obb(x,z,it.w,it.d,r),doorB=DOORS.map(box),blockB=BLOCKS.map(box),hits=(it,q)=>{const m=it.stack?rest(it,q):null;if(it.stack&&!m)return true;const y=m?m.y:0;return blockB.some((o,i)=>(i===0?y+it.h>1.93:i===4?y+it.h>1.89:!(m&&!m.on&&y===.9))&&over(q,o))}; // 0 냉장고 칸은 높이 193cm까지, 4 에어컨 밑은 189cm까지 들어감
+const body=(it,x=it.x,z=it.z,r=it.r)=>obb(x,z,it.w,it.d,r),doorB=DOORS.map(box),blockB=BLOCKS.map(box);
+/* 책장 책상은 ㄱ자 (상판, 책장, 옆판). 책장이 왼쪽이면 높이를 76, 오른쪽이면 77로 적어 둠 (실제 76.5) */
+const side=it=>it.h>.765?-1:1,part=(q,x,z,w,d,t)=>({x:q.x+x*q.c-z*q.s,z:q.z+x*q.s+z*q.c,w:w/2,d:d/2,c:q.c,s:q.s,t}),shape=(it,q)=>{if(it.base!=='ldesk')return[q];const k=side(it);return[part(q,0,-.315,it.w,.55,.765),part(q,-k*(it.w/2-.17),0,.34,1.18,.735),part(q,k*(it.w/2-.014),-.315,.028,.55,.736)]};
+/* 의자는 앉는 판까지 책상 밑으로 들어가고, 등받이와 책장에서만 막힘 */
+const DESK=new Set(['table','woodtable','vanity','ldesk']),SEAT=new Set(['chair1','chair2','vstool']);
+const clash=(a,qa,b,qb)=>{if(DESK.has(b.base)&&SEAT.has(a.base))[a,qa,b,qb]=[b,qb,a,qa];const A=shape(a,qa);if(DESK.has(a.base)&&SEAT.has(b.base)){const k=b.base==='vstool'?null:part(qb,0,.05-b.d/2,b.w,.1);return A.slice(1).some(p=>over(p,qb,.005))||!!k&&A.some(p=>over(p,k,.005))}const B=shape(b,qb);return A.some(p=>B.some(o=>over(p,o,.005)))};
+const hits=(it,q)=>{const Q=shape(it,q);const m=it.stack?rest(it,q):null;if(it.stack&&!m)return true;const y=m?m.y:0;return blockB.some((o,i)=>(i===0?y+it.h>1.93:i===4?y+it.h>1.89:!(m&&!m.on&&y===.9))&&Q.some(p=>over(p,o)))}; // 0 냉장고 칸은 높이 193cm까지, 4 에어컨 밑은 189cm까지 들어감
 /* ---------- 올려놓기 : stack 가구는 아래에 있는 가구나 조리대 높이에 맞춰 올라감. y 와 on 은 저장하지 않고 위치로 계산 ---------- */
-const SUP=new Set(['coffee','table','woodtable','shelf','fridge','dryer']),SINK=box([.04,.89,2.4,2.93]),STOVE=box([1.36,E,1.6,2.33]);
+const SUP=new Set(['coffee','table','woodtable','shelf','fridge','dryer','ldesk','drawer4']),SINK=box([.04,.89,2.4,2.93]),STOVE=box([1.36,E,1.6,2.33]);
 /* 그 자리의 받침 높이. 조리대인데 개수대나 가스레인지 위거나 밖으로 튀어나오면 null */
 function rest(it,q){const c=q.x>-.29&&q.z>2.35||q.x>1.38&&q.z>1.38;if(c){const a=q.w*Math.abs(q.c)+q.d*Math.abs(q.s),b=q.w*Math.abs(q.s)+q.d*Math.abs(q.c),ok=(q.x-a>=-.31&&q.z-b>=2.32||q.x-a>=1.35&&q.z-b>=1.36)&&q.x+a<=1.995&&q.z+b<=2.97;return ok&&it.h<=.55&&!over(q,SINK)&&!over(q,STOVE)?{y:.9,on:null}:null}
- let m={y:0,on:null};for(const o of items){if(o===it||o.out||!SUP.has(o.base))continue;const p=body(o),dx=q.x-p.x,dz=q.z-p.z,t=(o.y||0)+o.h;if(Math.abs(dx*p.c+dz*p.s)<=p.w&&Math.abs(-dx*p.s+dz*p.c)<=p.d&&t>m.y&&t<=1.75)m={y:t,on:o}}return m}
+ let m={y:0,on:null};for(const o of items){if(o===it||o.out||!SUP.has(o.base))continue;for(const p of shape(o,body(o))){const dx=q.x-p.x,dz=q.z-p.z,t=(o.y||0)+(p.t??o.h);if(Math.abs(dx*p.c+dz*p.s)<=p.w&&Math.abs(-dx*p.s+dz*p.c)<=p.d&&t>m.y&&t<=1.75)m={y:t,on:o}}}return m}
 function restAll(){for(const i of items)if(!i.stack){i.y=0;i.on=null}for(const i of [...items].sort((a,b)=>SUP.has(b.base)-SUP.has(a.base)))if(i.stack&&!i.out){const m=rest(i,body(i));i.y=m?m.y:.9;i.on=m?.on||null}}
-const crowd=(it,q)=>{if(it.flat)return false;const m=it.stack?rest(it,q):{y:0};if(!m)return true;return items.some(o=>o!==it&&!o.flat&&!o.out&&!o.alone&&(it.stack?m.y<(o.y||0)+o.h-.005&&(o.y||0)<m.y+it.h-.005:!(o.y>0))&&over(q,body(o),.005))};
+const crowd=(it,q)=>{if(it.flat)return false;const m=it.stack?rest(it,q):{y:0};if(!m)return true;return items.some(o=>o!==it&&!o.flat&&!o.out&&!o.alone&&(it.stack?(o.y||0)<m.y+it.h-.005&&shape(o,body(o)).some(p=>m.y<(o.y||0)+(p.t??o.h)-.005&&over(q,p,.005)):!(o.y>0)&&clash(it,q,o,body(o))))};
 const touch=it=>{const q=rect(it),e=.04;return['N','E','W'].filter(w=>w==='N'?q[2]<N+e:w==='E'?q[1]>E-e:q[0]<W+e)};
 /* 세 벽을 따라 놓을 수 있는 자리 중 원하는 위치에 가장 가까운 곳 */
 function solve(it,tx,tz,turn,had=[]){let best=null;const from=it.wall;
@@ -531,28 +544,32 @@ function solve(it,tx,tz,turn,had=[]){let best=null;const from=it.wall;
   const [a,b]=ext(it,r),lo=w==='N'?W+GAP+a/2:N+GAP+b/2,hi=w==='N'?E-GAP-a/2:ZMAX-b/2,n=Math.ceil((hi-lo)/.02);if(hi<lo-1e-6||b>ZMAX-N-GAP||a>E-W-2*GAP)continue;
   for(let i=0;i<=n;i++){const t=Math.min(hi,lo+i*.02),x=w==='N'?t:w==='E'?E-GAP-a/2:W+GAP+a/2,z=w==='N'?N+GAP+b/2:t,c={N:z-b/2<N+.04,E:x+a/2>E-.04,W:x-a/2<W+.04};
    let s=Math.hypot(x-tx,z-tz)-.09*(c.N+c.E+c.W-1);for(const h of had)if(!c[h])s+=.7;
-   if(best&&s>=best.s)continue;const q=body(it,x,z,r);if(!it.flat&&doorB.some(o=>over(q,o))||hits(it,q)||crowd(it,q))continue;best={s,x,z,r,wall:w}}}
+   if(best&&s>=best.s)continue;const q=body(it,x,z,r);if(!it.flat&&doorB.some(o=>shape(it,q).some(p=>over(p,o)))||hits(it,q)||crowd(it,q))continue;best={s,x,z,r,wall:w}}}
  return best}
 /* 벽 붙이기를 끈 가구 : 놓은 그 자리, 겹치면 바로 옆 빈자리 */
 function settle(it,tx,tz,r=it.r){const [a,b]=ext(it,r);if(a>E-W||b>ZMAX-N)return null;const fit=(x,z)=>{x=clamp(x,W+a/2,E-a/2);z=clamp(z,N+b/2,FZ-b/2);const q=body(it,x,z,r);return hits(it,q)||crowd(it,q)?null:{x,z,r}};
  let p=fit(tx,tz);if(p)return p;for(let d=.03;d<1.5;d+=.03)for(let i=0;i<24;i++)if(p=fit(tx+Math.cos(i*Math.PI/12)*d,tz+Math.sin(i*Math.PI/12)*d))return p;return null}
+/* 의자를 책상 쪽으로 끌면, 등받이가 걸릴 때 책상을 보게 돌려서 넣음 */
+function tuck(it,x,z){let p=settle(it,x,z);if(!SEAT.has(it.base)||it.base==='vstool')return p;const far=q=>q?Math.hypot(q.x-x,q.z-z):9;let best=far(p)-.03;if(best<0||!items.some(o=>o!==it&&!o.out&&DESK.has(o.base)&&shape(o,body(o)).some(k=>over(k,body(it,x,z)))))return p;
+ for(const t of [4,2,-2,1,-1,3,-3]){const q=settle(it,x,z,it.r+t);if(far(q)<best){best=far(q);p=q}}return p}
 /* 받침 가구를 옮기거나 돌리면 위에 올린 것도 같이 움직임 */
 const put=(it,b)=>{if(!b)return false;const {s,...o}=b,R=items.filter(i=>i.stack&&!i.out&&i.on===it),x=it.x,z=it.z,r0=it.r;Object.assign(it,o);const t=(it.r-r0)*Q8,c=Math.cos(t),n=Math.sin(t);for(const i of R){const a=i.x-x,b=i.z-z;i.x=clamp(it.x+a*c-b*n,W+.1,E-.1);i.z=clamp(it.z+a*n+b*c,N+.1,K-.1);i.r+=it.r-r0}restAll();return true};
 /* 크기에 맞춰 모형을 늘이고 이름표를 고침 */
 const cm=v=>Math.round(v*100);
 function fit(it){const D=it.def,sx=it.w/D.w,sz=it.d/D.d,sy=it.h/D.h,b=it.body;
  if(it.base==='bed'){b.scale.set(sx,1,sz);it.up.position.y=.1+it.h-D.h;it.legs.scale.y=(.06+it.up.position.y)/.16}
+ else if(it.ld){const k=side(it),{S,top,leg}=it.ld;b.scale.set(k,1,1);top.scale.x=sx;leg.position.x=it.w/2-.014;S.position.x=.17-it.w/2}
  else b.scale.set(sx,it.flat?1:sy,sz);
  /* 낮은 선반 : 길이를 늘여도 옆판 두께와 소품은 제 크기, 160cm부터 가운데 받침판 */
  if(it.sf){const {ends,mid,dec}=it.sf;ends.forEach((e,k)=>{e.scale.x=1/sx;e.position.x=(k?1:-1)*(.45-.0125/sx)});mid.scale.x=1/sx;mid.visible=it.w>=1.6;dec.scale.x=1/sx}
- it.sh.scale.set(sx,sz,1);it.tag[2]=it.flat?.05:it.h+.12;
+ it.sh.scale.set(it.ld?.41:sx,sz,1);if(it.ld)it.sh.position.x=-side(it)*(it.w/2-.17);it.tag[2]=it.flat?.05:it.h+.12;
  it.tag[0].textContent=it.alone?'사람 '+cm(it.h)+'cm'+(cm(it.h)===170?' · 70kg':''):it.base==='mirror'?'전신거울 '+cm(it.w)+'×'+cm(it.h):(it.lab||it.short||it.name)+' '+cm(it.w-it.pad[0])+'×'+cm(it.d-it.pad[1])}
 
 /* ---------- 저장 형식 : r은 45도 단위 ---------- */
 let touched=false,cloudPush=()=>{};
 const KEY='cw7-layout-v3';
 const good=o=>[o.r,o.x,o.z,o.w,o.d,o.h].every(Number.isFinite)&&o.wall in WK&&Math.abs(o.x)<=2&&o.z>=N&&o.z<=FZ;
-const inLim=it=>{const L=LIM[it.base];if(it.lab&&it.h>.885)it.h=it.def.h; /* 예전 높은 의자는 낮은 의자로 */for(const k in L){const p=k==='w'?it.pad[0]:k==='d'?it.pad[1]:0;it[k]=clamp(it[k],L[k][0]/100+p,L[k][1]/100+p)}if(it.base==='mirror')it.d=it.def.d;if(it.flat)it.h=it.def.h;if(it.alone){it.w=it.def.w*it.h/it.def.h;it.d=it.def.d*it.h/it.def.h}};
+const inLim=it=>{const L=LIM[it.base];if(it.lab&&it.h>.885)it.h=it.def.h; /* 예전 높은 의자는 낮은 의자로 */for(const k in L){const p=k==='w'?it.pad[0]:k==='d'?it.pad[1]:0;it[k]=clamp(it[k],L[k][0]/100+p,L[k][1]/100+p)}if(it.base==='mirror')it.d=it.def.d;if(it.flat)it.h=it.def.h;if(it.base==='ldesk'){it.w=it.w<1.5?1.4:1.6;it.d=1.18;it.h=it.h>.765?.77:.76}if(it.alone){it.w=it.def.w*it.h/it.def.h;it.d=it.def.d*it.h/it.def.h}};
 /* 사람이 가구와 겹치게 되면 옆으로 비켜 섬 */
 const tidy=()=>{const m=byId('man');if(!m.out&&crowd(m,body(m)))put(m,settle(m,m.x,m.z))};
 /* 저장된 배치에 없던 가구가 겹치면 빈자리로, 자리가 없으면 보관함으로 */
@@ -593,7 +610,7 @@ let tt;const toast=m=>{$('toast').textContent=m;$('toast').hidden=false;clearTim
 const panels=()=>{document.body.classList.toggle('open',['pan','cfg','box','shr'].some(i=>!$(i).hidden));need()};
 const shut=()=>{$('shr').hidden=true;$('sh').setAttribute('aria-expanded',false);$('pan').hidden=true;$('sv').setAttribute('aria-expanded',false);$('box').hidden=true;$('bx').setAttribute('aria-expanded',false);panels()};
 function pick(it){sel=it;$('sel').hidden=!it;$('cfg').hidden=true;panels();if(it)$('nm').textContent=it.short||it.name;opText();go()}
-const doorNote=it=>{if(it.loose&&!it.flat&&!it.alone&&doorB.some(o=>over(body(it),o)))toast('문 앞이라 문을 여닫기 어려울 수 있어요')};
+const doorNote=it=>{if(it.loose&&!it.flat&&!it.alone&&doorB.some(o=>shape(it,body(it)).some(p=>over(p,o))))toast('문 앞이라 문을 여닫기 어려울 수 있어요')};
 function turn45(d){const it=sel;if(!it)return;if(!put(it,it.loose?settle(it,it.x,it.z,it.r+d):solve(it,it.x,it.z,d,touch(it))))return toast('자리가 좁아서 돌릴 수 없어요');save();go();doorNote(it)}
 for(const b of document.querySelectorAll('[data-t]'))b.onclick=()=>turn45(b.dataset.t==='l'?-FL:FL);
 const opText=()=>{const L=sel?.leaf,t=L&&L[0].userData.open?'문 닫기':'문 열기';for(const i of ['op','op2']){$(i).hidden=!L;$(i).textContent=t}};
@@ -624,14 +641,15 @@ function boxList(){const u=$('outs'),L=items.filter(i=>i.out);u.replaceChildren(
 const fuText=()=>{$('fu').textContent=fur.visible?'모두 숨기기':'모두 보이기'};
 $('bx').onclick=()=>{const o=$('box').hidden;pick(null);shut();$('box').hidden=!o;$('bx').setAttribute('aria-expanded',o);boxList();panels()};$('bc').onclick=shut;
 /* ---------- 가구 설정 창 ---------- */
-function openCfg(it){if(!it)return;pick(it);shut();$('sel').hidden=true;$('cfg').hidden=false;panels();$('cn').textContent=(it.short||it.name)+' 설정';$('wl').checked=!it.loose;$('dl').hidden=!it.id.includes('~');rows(it)}
-function rows(it){const u=$('dims');u.replaceChildren();for(const [k,[lo,hi,name]] of Object.entries(LIM[it.base])){const p=k==='w'?it.pad[0]:k==='d'?it.pad[1]:0,l=document.createElement('div'),t=document.createElement('label'),a=document.createElement('input'),b=document.createElement('input'),c=document.createElement('span');
-  t.textContent=name;t.htmlFor='dim-'+k;a.type='range';a.setAttribute('aria-label',name+' 조절');b.type='number';b.id='dim-'+k;b.inputMode='numeric';for(const e of [a,b]){e.min=lo;e.max=hi;e.step=1;e.value=cm(it[k]-p)}c.textContent='cm';
+function openCfg(it){if(!it)return;pick(it);shut();$('sel').hidden=true;$('cfg').hidden=false;panels();$('cn').textContent=(it.short||it.name)+' 설정';$('wl').checked=!it.loose;$('dl').hidden=!it.id.includes('~');$('fp').hidden=!it.ld;rows(it)}
+function rows(it){const u=$('dims');u.replaceChildren();for(const [k,[lo,hi,name,step=1]] of Object.entries(LIM[it.base])){const p=k==='w'?it.pad[0]:k==='d'?it.pad[1]:0,l=document.createElement('div'),t=document.createElement('label'),a=document.createElement('input'),b=document.createElement('input'),c=document.createElement('span');
+  t.textContent=name;t.htmlFor='dim-'+k;a.type='range';a.setAttribute('aria-label',name+' 조절');b.type='number';b.id='dim-'+k;b.inputMode='numeric';for(const e of [a,b]){e.min=lo;e.max=hi;e.step=step;e.value=cm(it[k]-p)}c.textContent='cm';
   const set=v=>{v=clamp(Math.round(v)||lo,lo,hi);if(!resize(it,k,v/100+p))toast('공간이 부족해서 더 늘릴 수 없어요');a.value=b.value=cm(it[k]-p)};
   a.oninput=()=>set(+a.value);b.onchange=()=>set(+b.value);l.append(t,a,b,c);u.append(l)}}
 function resize(it,k,v){const o={...it},had=touch(it);it[k]=v;inLim(it);const b=it.loose?settle(it,it.x,it.z):solve(it,it.x,it.z,0,had);if(!b||Math.hypot(b.x-it.x,b.z-it.z)>.45+Math.max(0,it.w-o.w,it.d-o.d)/2){Object.assign(it,{w:o.w,d:o.d,h:o.h});return false}put(it,b);fit(it);save();go();return true}
+$('fp').onclick=()=>{const it=sel;if(!it?.ld)return;const h=it.h;it.h=side(it)>0?.77:.76;if(!put(it,it.loose?settle(it,it.x,it.z):solve(it,it.x,it.z,0,touch(it)))){it.h=h;return toast('자리가 좁아서 바꿀 수 없어요')}fit(it);save();go()};
 $('wl').onchange=()=>{const it=sel;if(!it)return;if($('wl').checked){it.loose=false;if(!put(it,solve(it,it.x,it.z))){it.loose=true;$('wl').checked=false;return toast('벽에 붙일 자리가 없어요')}toast('벽에 붙였어요')}else{it.loose=true;toast('이제 방 안 어디든 놓을 수 있어요')}save();go()};
-$('os').onclick=()=>{const it=sel;if(!it)return;const o={w:it.w,d:it.d,h:it.h},had=touch(it);Object.assign(it,{w:it.def.w,d:it.def.d,h:it.def.h});inLim(it);if(!put(it,it.loose?settle(it,it.x,it.z):solve(it,it.x,it.z,0,had))){Object.assign(it,o);return toast('공간이 부족해요')}fit(it);rows(it);save();go()};
+$('os').onclick=()=>{const it=sel;if(!it)return;const o={w:it.w,d:it.d,h:it.h},had=touch(it);Object.assign(it,{w:it.def.w,d:it.def.d,h:it.ld?it.h:it.def.h});inLim(it);if(!put(it,it.loose?settle(it,it.x,it.z):solve(it,it.x,it.z,0,had))){Object.assign(it,o);return toast('공간이 부족해요')}fit(it);rows(it);save();go()};
 
 const ray=new T.Raycaster(),aim=e=>ray.setFromCamera(new T.Vector2(FL*(e.clientX/innerWidth*2-1),1-e.clientY/innerHeight*2),cam);
 /* 잡은 지점의 높이. 끄는 동안 이 높이의 수평면을 따라 움직여야 가구가 손가락을 그대로 따라옴 */
@@ -644,16 +662,16 @@ let off=[0,0],timer=0,down=null,tapT=0,tapI=null;
 function grab(e,it){shut();held=true;pick(it);dragY=mode==='up'?hitY:clamp(hitY,0,EYE.y-.35);const p=spot(e);off=[it.x-p[0],it.z-p[1]];at=[it.x,it.z];navigator.vibrate?.(15);cv.style.cursor='move'}
 /* 끄는 동안은 방 안 어디든 지나가고, 파란 표시가 놓일 자리를 미리 보여 줌 */
 function drag(e){moved();const p=spot(e),[w,d]=ext(sel),c=(v,a,b)=>a>b?(a+b)/2:clamp(v,a,b);at=[c(p[0]+off[0],W+w/2,E-w/2),c(p[1]+off[1],N+d/2,(sel.loose?FZ:ZMAX)-d/2)];
- put(sel,sel.loose?settle(sel,at[0],at[1]):solve(sel,at[0],at[1]));go()}
+ put(sel,sel.loose?tuck(sel,at[0],at[1]):solve(sel,at[0],at[1]));go()}
 function drop(){clearTimeout(timer);down=null;if(held){held=false;cv.style.cursor='';save();go();doorNote(sel)}}
 /* 한 번 누르면 선택, 두 번 누르면 설정 */
 function tap(it,t){if(it&&it===tapI&&t-tapT<600){tapI=null;return openCfg(it)}tapI=it;tapT=t;pick(it||null)}
 /* ---------- 배치 저장 · 불러오기 · 링크 ---------- */
-const ALL=['bed','sofa','coffee','table','chair1','chair2','wardrobe','lamp','tv','fridge','rug','mirror','vanity','vstool','shelf','man','wardrobe2','closet80','closet40','dryer','microwave','woodtable','striperug'],PAGE=location.href.split('#')[0],n3=v=>String(Math.round(v)).padStart(3,'0');
+const ALL=['bed','sofa','coffee','table','chair1','chair2','wardrobe','lamp','tv','fridge','rug','mirror','vanity','vstool','shelf','man','wardrobe2','closet80','closet40','dryer','microwave','woodtable','striperug','ldesk','drawer4'],PAGE=location.href.split('#')[0],n3=v=>String(Math.round(v)).padStart(3,'0');
 const enc=i=>''+((i.r%8)+8)%8+WK[i.wall]+(i.loose?1:0)+n3(i.x*100+200)+n3(i.z*100+300)+n3(i.w*100)+n3(i.d*100)+n3(i.h*100)+(i.out?1:0),n2=v=>String(v).padStart(2,'0');
 const code=()=>ALL.map(id=>enc(byId(id))).join('')+(copies().length?'+'+copies().map(i=>n2(ALL.indexOf(i.base))+n2(i.id.split('~')[1])+enc(i)).join(''):'');
 const dec=t=>{const v=i=>t.slice(i,i+3)/100;return{r:+t[0],wall:'NE W'[+t[1]],loose:t[2]==='1',x:v(3)-2,z:v(6)-3,w:v(9),d:v(12),h:v(15),out:t[18]==='1'}};
-function apply(c){const m=/^((?:[0-7][013][01]\d{15}[01]){16,23})(?:\+((?:\d{4}[0-7][013][01]\d{15}[01]){1,20}))?$/.exec(c);if(!m)return false;
+function apply(c){const m=/^((?:[0-7][013][01]\d{15}[01]){16,25})(?:\+((?:\d{4}[0-7][013][01]\d{15}[01]){1,20}))?$/.exec(c);if(!m)return false;
  const ids=ALL.slice(0,m[1].length/19),L=ids.map((id,n)=>dec(m[1].slice(n*19,n*19+19))),Cp=(m[2]||'').match(/.{23}/g)||[],cp=Cp.map(t=>({b:ALL[+t.slice(0,2)],n:+t.slice(2,4),o:dec(t.slice(4))}));
  if(!L.every(good)||!cp.every(k=>k.b&&k.n>1&&good(k.o)))return false;
  for(const i of copies())drop1(i);ids.forEach((id,n)=>{const it=byId(id);Object.assign(it,L[n]);inLim(it);fit(it)});
@@ -711,12 +729,12 @@ const DEF={};for(const i of items)if(!i.id.includes('~'))DEF[i.id]=[i.def.w,i.de
 const sum=a=>a.reduce((h,v)=>(h*31+v+7)%9973,1);
 function toCode(){const a=[[FL<0?1:0,2]],put=(i,b)=>{const z=[i.w,i.d,i.h].map(v=>Math.round(v*100)),same=z.every((v,k)=>v===DEF[b][k]);a.push([((i.r%8)+8)%8,8],['NEW'.indexOf(i.wall),3],[i.loose?1:0,2],[i.out?1:0,2],[Math.round(i.x*100+200),401],[Math.round(i.z*100+300),601],[same?0:1,2]);if(!same)for(const v of z)a.push([v,400])},cp=copies();
  for(const id of ALL)put(byId(id),id);a.push([cp.length,32]);for(const i of cp){a.push([ALL.indexOf(i.base),64],[+i.id.split('~')[1],100]);put(i,i.base)}
- a.push([sum(a.map(p=>p[0])),9973]);let n=1n;for(const [v,b] of a.reverse())n=n*BigInt(b)+BigInt(v);let o='';while(n){o=DG[Number(n%62n)]+o;n/=62n}return'H5'+o}
-function fromCode(t){let n=0n;for(const c of t.slice(2))n=n*62n+BigInt(DG.indexOf(c));const a=[],g=b=>{const v=Number(n%BigInt(b));n/=BigInt(b);a.push(v);return v},f=g(2)===1,old=t[1]==='1',cnt={1:17,2:19,3:21,4:22,5:23}[t[1]],one=b=>{const R=g(8),wl='013'[g(3)],lo=g(2),ou=g(2),x=g(401),z=g(601),s=g(2)?[g(400),g(400),g(400)]:DEF[b];return''+R+wl+lo+n3(x)+n3(z)+s.map(n3).join('')+ou};
+ a.push([sum(a.map(p=>p[0])),9973]);let n=1n;for(const [v,b] of a.reverse())n=n*BigInt(b)+BigInt(v);let o='';while(n){o=DG[Number(n%62n)]+o;n/=62n}return'H6'+o}
+function fromCode(t){let n=0n;for(const c of t.slice(2))n=n*62n+BigInt(DG.indexOf(c));const a=[],g=b=>{const v=Number(n%BigInt(b));n/=BigInt(b);a.push(v);return v},f=g(2)===1,old=t[1]==='1',cnt={1:17,2:19,3:21,4:22,5:23,6:25}[t[1]],one=b=>{const R=g(8),wl='013'[g(3)],lo=g(2),ou=g(2),x=g(401),z=g(601),s=g(2)?[g(400),g(400),g(400)]:DEF[b];return''+R+wl+lo+n3(x)+n3(z)+s.map(n3).join('')+ou};
  let c=ALL.slice(0,cnt).map(one).join('');if(!old){const k=g(32);for(let i=0;i<k;i++){const b=g(64),m=g(100);if(!ALL[b])return null;c+=(i?'':'+')+n2(b)+n2(m)+one(ALL[b])}}
  const k=sum(a);return g(9973)===k&&n===1n?{c,f}:null}
 /* 붙여넣은 글에서 코드나 링크를 찾아 읽음 */
-function readAny(t){let m;for(const u of [t,t.replace(/\s+/g,'')])if(m=/H[1-5][0-9A-Za-z]{40,}/.exec(u)){const o=fromCode(m[0]);if(o)return o}m=/#S-([0-9A-Za-z]{20,400})/.exec(t);if(m){const u=unpack(m[1]);return{c:u.slice(1),f:u[0]==='1'}}return null}
+function readAny(t){let m;for(const u of [t,t.replace(/\s+/g,'')])if(m=/H[1-6][0-9A-Za-z]{40,}/.exec(u)){const o=fromCode(m[0]);if(o)return o}m=/#S-([0-9A-Za-z]{20,400})/.exec(t);if(m){const u=unpack(m[1]);return{c:u.slice(1),f:u[0]==='1'}}return null}
 /* 남의 배치를 열기 전에 내 배치를 저장 목록에 남겨 둠 */
 function backup(){const c=code();if(c===SEED||slots.some(o=>o.c===c))return false;const i=slots.findIndex(o=>o.n==='바꾸기 전 내 배치');if(i>=0)cloudDrop(slots.splice(i,1)[0]);const o=addSlot('바꾸기 전 내 배치',c);keep();cloudSlot(o);return true}
 function show(o,m){const old=code()+FL,b=backup();if(!o||!apply(o.c))return false;flip(o.f);try{localStorage.setItem('cw7-flip2',o.f?'1':'0')}catch{}save();pick(null);shut();go();toast(old===code()+FL?'지금 보고 있는 배치와 같아요':m+(b?'. 내 배치는 저장 목록에 남겼어요':''));return true}
@@ -757,7 +775,7 @@ const FLOOR=[[W,E,N,.31],[W,1.37,.31,2.36],[W,-.285,2.36,K],[HX0,HX1,K-.01,F-.06
 const inFloor=(x,z)=>[...FLOOR,...(door.userData.open?[GATE]:[]),...(slide.userData.open?[GATE2]:[])].some(f=>x>=f[0]&&x<=f[1]&&z>=f[2]&&z<=f[3]);
 const wallOk=(x,z)=>[-BODY,0,BODY].every(a=>[-BODY,0,BODY].every(b=>inFloor(x+a,z+b)));
 /* 가구에 얼마나 파고들었는지 : 0이면 닿지 않음 */
-const press=(x,z)=>!fur.visible?0:Math.max(0,...items.filter(i=>!i.flat&&!i.out).map(i=>{const c=Math.cos(i.r*Q8),s=Math.sin(i.r*Q8),X=(x-i.x)*c+(z-i.z)*s,Z=-(x-i.x)*s+(z-i.z)*c;return Math.min(i.w/2+BODY-Math.abs(X),i.d/2+BODY-Math.abs(Z))}));
+const press=(x,z)=>!fur.visible?0:Math.max(0,...items.filter(i=>!i.flat&&!i.out).flatMap(i=>shape(i,body(i)).map(o=>{const X=(x-o.x)*o.c+(z-o.z)*o.s,Z=-(x-o.x)*o.s+(z-o.z)*o.c;return Math.min(o.w+BODY-Math.abs(X),o.d+BODY-Math.abs(Z))})));
 const canGo=(x,z)=>{if(!wallOk(x,z))return false;const n=press(x,z);return n<=0||n<press(EYE.x,EYE.z)};
 let last=0;
 function walk(t){if(!keys.size||mode!=='in'){last=0;return}const dt=last?Math.min(.05,(t-last)/1000):.016;last=t;
